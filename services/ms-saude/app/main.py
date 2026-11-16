@@ -20,8 +20,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Microsserviço de Profissionais da Saúde (PET-Saúde Digital)",
-    description="Gerenciamento do corpo clínico por módulo (ESF/eMulti), especialidade e UBS, autenticação web e histórico permanente de atendimentos validados por digital (RF44 a RF47, RN13).",
-    version="2.0.0",
+    description="Gerenciamento do corpo clínico organizado por módulo (ESF/eMulti), especialidade e vínculo com a UBS.",
+    version="1.0.0",
     lifespan=lifespan,
 )
 

@@ -14,7 +14,7 @@ Monorepo da arquitetura em microsserviços do Sistema de Gerenciamento de Atendi
 2. **`ms-ubs` (`:8002`) — Microsserviço de UBS:**
    - Gerencia o cadastro e atualização das Unidades Básicas de Saúde (`RF35`, `RF36`) e fornece o identificador único (`ubs_id`) exigido pelas demais entidades (`RN01`, `RF39`).
 3. **`ms-saude` (`:8003`) — Microsserviço de Profissionais da Saúde:**
-   - Gerencia o corpo clínico organizado por módulo da APS (`ESF`: `MEDICINA`, `ENFERMAGEM`, `ODONTOLOGIA`; `EMULTI`: `PSICOLOGIA`, `NUTRICAO`) com vínculo estrito à UBS e habilitação de acesso/login web (`Fase 3`, `Seção 3.1`, `RF44`, `RF45`).
+   - Gerencia o corpo clínico organizado por módulo da APS (`ESF`: `MEDICINA`, `ENFERMAGEM`, `ODONTOLOGIA`; `EMULTI`: `PSICOLOGIA`, `NUTRICAO`) com vínculo estrito à UBS (`Fase 3`, `Seção 3.1`, `RF44`).
 4. **`ms-agenda` (`:8004`) — Microsserviço de Agenda:**
    - Gerencia a abertura, definição do módulo (`ESF` ou `EMULTI`), configuração de períodos/dias/vagas, classificação obrigatória (`LIVRE`, `GESTANTE`, `DOENCA_CRONICA`, `CRIANCA`, `PUERPERA`), reabertura manual de vagas e cancelamento total ou parcial de agendas e turnos (`RF01` a `RF04`, `RF19`, `RF21`, `RN02`, `RN05`, `RN10`, `RNF07`).
 

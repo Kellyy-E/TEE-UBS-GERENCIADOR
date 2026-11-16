@@ -2,9 +2,8 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.core.security import RoleGestao
 from app.models.saude import (
     MAPA_MODULO_POR_ESPECIALIDADE,
     EspecialidadeSaude,
@@ -12,31 +11,19 @@ from app.models.saude import (
 )
 
 
-class LoginProfissionalRequest(BaseModel):
-    email: EmailStr
-    senha: str
-
-
-class TokenProfissionalResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    profissional_id: UUID
-    role: RoleGestao = RoleGestao.PROFISSIONAL_SAUDE
-    ubs_id: UUID
-    modulo: ModuloAPS
-    especialidade: EspecialidadeSaude
-
-
 class ProfissionalSaudeCreate(BaseModel):
     """
     RF44 / RN01 / Seção 3.1: Cadastro de Profissional da Saúde pelo Funcionário da UBS,
-    vinculando à UBS e à especialidade/módulo e habilitando seu acesso ao sistema (email + senha).
+    vinculando à UBS e à especialidade/módulo.
     """
     nome: str = Field(..., min_length=3, max_length=150)
-    email: EmailStr = Field(..., description="RF44/RF45: E-mail de login na página web do profissional")
     cpf: str = Field(..., min_length=11, max_length=14)
-    senha: str = Field(..., min_length=6, description="RF44/RF45: Senha inicial para acesso web")
-    registro_conselho: str = Field(..., min_length=3, max_length=40, description="Ex: CRM-PI 12345, COREN-PI, CRO-PI, CRP, CRN")
+    registro_conselho: str = Field(
+        ...,
+        min_length=3,
+        max_length=40,
+        description="Ex: CRM-PI 12345, COREN-PI, CRO-PI, CRP, CRN",
+    )
     especialidade: EspecialidadeSaude = Field(
         ...,
         description="MEDICINA, ENFERMAGEM ou ODONTOLOGIA (Módulo ESF) | PSICOLOGIA ou NUTRICAO (Módulo eMulti)",
@@ -63,8 +50,6 @@ class ProfissionalSaudeCreate(BaseModel):
 
 class ProfissionalSaudeUpdate(BaseModel):
     nome: Optional[str] = None
-    email: Optional[EmailStr] = None
-    senha: Optional[str] = Field(default=None, min_length=6)
     registro_conselho: Optional[str] = None
     especialidade: Optional[EspecialidadeSaude] = None
     ativo: Optional[bool] = None
@@ -76,7 +61,6 @@ class ProfissionalSaudeResponse(BaseModel):
     id: UUID
     ubs_id: UUID
     nome: str
-    email: EmailStr
     cpf: str
     registro_conselho: str
     modulo: ModuloAPS

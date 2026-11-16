@@ -4,17 +4,11 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
-from passlib.context import CryptContext
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.messaging import publish_event
-from app.core.security import (
-    CurrentUser,
-    RoleGestao,
-    create_access_token,
-    require_funcionario_ubs,
-)
+from app.core.security import CurrentUser, RoleGestao, require_funcionario_ubs
 from app.database import get_db
 from app.models.saude import (
     MAPA_MODULO_POR_ESPECIALIDADE,
@@ -23,28 +17,17 @@ from app.models.saude import (
     ProfissionalSaude,
 )
 from app.schemas.saude import (
-    LoginProfissionalRequest,
     ProfissionalSaudeCreate,
     ProfissionalSaudeResponse,
     ProfissionalSaudeUpdate,
-    TokenProfissionalResponse,
 )
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 MS_UBS_URL = os.getenv("MS_UBS_URL", "http://localhost:8002")
 
 router = APIRouter(prefix="/api/v1/saude", tags=["Profissionais da Saúde (Corpo Clínico)"])
 
 # Rotas internas (service-to-service)
 internal_router = APIRouter(prefix="/internal/v1/profissionais", tags=["Interno"])
-
-
-def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
-
-
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
 
 
 async def _buscar_profissional(db: AsyncSession, profissional_id: UUID) -> ProfissionalSaude:
@@ -83,46 +66,6 @@ async def validar_ubs_ativa(ubs_id: UUID) -> None:
             )
 
 
-@router.post("/auth/login", response_model=TokenProfissionalResponse)
-async def login_profissional_saude(
-    payload: LoginProfissionalRequest,
-    db: AsyncSession = Depends(get_db),
-):
-    """
-    RF45 (Seção 2.3 / 4.8): Permite que o Profissional da Saúde realize login em uma
-    página web para acesso autenticado ao sistema.
-    """
-    result = await db.execute(
-        select(ProfissionalSaude).where(ProfissionalSaude.email == payload.email)
-    )
-    profissional = result.scalar_one_or_none()
-    if not profissional or not verify_password(payload.senha, profissional.senha_hash):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="E-mail ou senha inválidos.",
-        )
-    if not profissional.ativo:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Acesso do profissional da saúde encontra-se inativo.",
-        )
-
-    token = create_access_token(
-        user_id=profissional.id,
-        email=profissional.email,
-        role=RoleGestao.PROFISSIONAL_SAUDE,
-        ubs_id=profissional.ubs_id,
-    )
-    return TokenProfissionalResponse(
-        access_token=token,
-        profissional_id=profissional.id,
-        role=RoleGestao.PROFISSIONAL_SAUDE,
-        ubs_id=profissional.ubs_id,
-        modulo=profissional.modulo,
-        especialidade=profissional.especialidade,
-    )
-
-
 @router.post(
     "/profissionais",
     response_model=ProfissionalSaudeResponse,
@@ -135,7 +78,7 @@ async def cadastrar_profissional_saude(
 ):
     """
     Fase 3 (Estruturação Médica - RF44, RN01, RF39): Os funcionários da gestão iniciam o cadastro
-    dos Profissionais da Saúde vinculados à sua UBS e à sua especialidade/módulo e habilitam seu acesso.
+    dos Profissionais da Saúde vinculados à sua UBS e à sua especialidade/módulo.
     """
     target_ubs_id = (
         current_user.ubs_id
@@ -151,15 +94,12 @@ async def cadastrar_profissional_saude(
     await validar_ubs_ativa(target_ubs_id)
 
     dup = await db.execute(
-        select(ProfissionalSaude).where(
-            (ProfissionalSaude.cpf == payload.cpf)
-            | (ProfissionalSaude.email == payload.email)
-        )
+        select(ProfissionalSaude).where(ProfissionalSaude.cpf == payload.cpf)
     )
     if dup.scalar_one_or_none():
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Já existe um profissional de saúde cadastrado com este CPF ou e-mail.",
+            detail="Já existe um profissional de saúde cadastrado com este CPF.",
         )
 
     modulo_aps = MAPA_MODULO_POR_ESPECIALIDADE[payload.especialidade]
@@ -167,9 +107,7 @@ async def cadastrar_profissional_saude(
     profissional = ProfissionalSaude(
         ubs_id=target_ubs_id,
         nome=payload.nome,
-        email=payload.email,
         cpf=payload.cpf,
-        senha_hash=hash_password(payload.senha),
         registro_conselho=payload.registro_conselho,
         modulo=modulo_aps,
         especialidade=payload.especialidade,
@@ -271,9 +209,6 @@ async def atualizar_profissional_saude(
 
     estava_ativo = profissional.ativo
     dados = payload.model_dump(exclude_unset=True)
-
-    if "senha" in dados and dados["senha"]:
-        profissional.senha_hash = hash_password(dados.pop("senha"))
 
     if "especialidade" in dados and dados["especialidade"] is not None:
         profissional.modulo = MAPA_MODULO_POR_ESPECIALIDADE[dados["especialidade"]]

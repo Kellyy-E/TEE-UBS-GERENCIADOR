@@ -44,8 +44,8 @@ MAPA_MODULO_POR_ESPECIALIDADE = {
 class ProfissionalSaude(Base):
     """
     Mantém o registro do corpo clínico (médicos, enfermeiros, cirurgiões-dentistas,
-    psicólogos e nutricionistas), vincula às especialidades, módulos e UBS, e gerencia
-    o acesso (autenticação) à página web (Seção 8.1, RF44 e RF45).
+    psicólogos e nutricionistas) e vincula esses profissionais às suas respectivas
+    especialidades, módulos e unidades de saúde (Seção 8.1, RF44).
     """
     __tablename__ = "profissionais_saude"
 
@@ -56,9 +56,7 @@ class ProfissionalSaude(Base):
         UUID(as_uuid=True), nullable=False, index=True
     )
     nome: Mapped[str] = mapped_column(String(150), nullable=False)
-    email: Mapped[str] = mapped_column(String(150), unique=True, nullable=False, index=True)
     cpf: Mapped[str] = mapped_column(String(14), unique=True, nullable=False)
-    senha_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     registro_conselho: Mapped[str] = mapped_column(
         String(40), nullable=False, comment="Ex: CRM-PI 1234, COREN-PI, CRO-PI, CRP, CRN"
     )

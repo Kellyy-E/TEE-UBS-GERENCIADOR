@@ -45,9 +45,7 @@ erDiagram
         UUID id PK
         UUID ubs_id "Ref Lógica -> UNIDADES_SAUDE.id (RN01/RNF08)"
         VARCHAR(150) nome
-        VARCHAR(150) email UK "Login na página web (RF44/RF45)"
         VARCHAR(14) cpf UK
-        VARCHAR(255) senha_hash "Bcrypt"
         VARCHAR(40) registro_conselho "CRM, COREN, CRO, CRP, CRN"
         ENUM modulo "ESF | EMULTI (Seção 3.1)"
         ENUM especialidade "MEDICINA | ENFERMAGEM | ODONTOLOGIA | PSICOLOGIA | NUTRICAO"
