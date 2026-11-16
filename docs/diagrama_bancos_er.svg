@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="100%" height="100%" font-family="'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arrow-logical" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-fk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#7c3aed"/>
+    </marker>
+  </defs>
+
+  <!-- Fundo -->
+  <rect width="1200" height="760" rx="14" fill="#f8fafc"/>
+
+  <!-- Cabeçalho -->
+  <rect x="24" y="20" width="1152" height="64" rx="10" fill="#0f172a"/>
+  <text x="48" y="48" fill="#ffffff" font-size="20" font-weight="700">Diagrama Entidade-Relacionamento (ER) — Database per Service</text>
+  <text x="48" y="69" fill="#94a3b8" font-size="13">4 Bancos PostgreSQL Isolados • Chaves Estrangeiras Físicas (Internas) vs. Referências Lógicas por UUID (Entre Microsserviços)</text>
+
+  <!-- ========================================================= -->
+  <!-- BANCO 1: db_ubs (:5434)                                   -->
+  <!-- ========================================================= -->
+  <g filter="url(#shadow)">
+    <rect x="30" y="110" width="320" height="285" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="2"/>
+    <rect x="30" y="110" width="320" height="36" rx="9" fill="#0d9488"/>
+    <text x="190" y="133" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="700">db_ubs (:5434) — tab: unidades_saude</text>
+
+    <text x="46" y="168" fill="#0f766e" font-size="12" font-weight="700">[PK] id : UUID</text>
+    <text x="46" y="190" fill="#0f172a" font-size="12" font-weight="600">[UK] cnes : VARCHAR(20)</text>
+    <text x="46" y="212" fill="#334155" font-size="12">nome : VARCHAR(150)</text>
+    <text x="46" y="232" fill="#334155" font-size="12">endereco : VARCHAR(255)</text>
+    <text x="46" y="252" fill="#334155" font-size="12">bairro : VARCHAR(100)</text>
+    <text x="46" y="272" fill="#334155" font-size="12">cidade : VARCHAR(100) • uf : VARCHAR(2)</text>
+    <text x="46" y="292" fill="#334155" font-size="12">telefone : VARCHAR(30)</text>
+    <text x="46" y="312" fill="#334155" font-size="12">horario_funcionamento : VARCHAR(120)</text>
+    <text x="46" y="332" fill="#0f172a" font-size="12" font-weight="600">ativa : BOOLEAN</text>
+    <text x="46" y="352" fill="#64748b" font-size="11.5">created_at / updated_at : TIMESTAMPTZ</text>
+    <rect x="44" y="362" width="292" height="22" rx="4" fill="#f0fdfa"/>
+    <text x="190" y="377" text-anchor="middle" fill="#0f766e" font-size="11" font-weight="600">Fase 1: Raiz de vínculo de todo o sistema (RN01)</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- BANCO 2: db_gestao (:5433)                                -->
+  <!-- ========================================================= -->
+  <g filter="url(#shadow)">
+    <rect x="30" y="425" width="320" height="260" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+    <rect x="30" y="425" width="320" height="36" rx="9" fill="#2563eb"/>
+    <text x="190" y="448" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="700">db_gestao (:5433) — profissionais_gestao</text>
+
+    <text x="46" y="483" fill="#1d4ed8" font-size="12" font-weight="700">[PK] id : UUID</text>
+    <text x="46" y="505" fill="#334155" font-size="12">nome : VARCHAR(150)</text>
+    <text x="46" y="525" fill="#0f172a" font-size="12" font-weight="600">[UK] email : VARCHAR(150)</text>
+    <text x="46" y="545" fill="#0f172a" font-size="12" font-weight="600">[UK] cpf : VARCHAR(14)</text>
+    <text x="46" y="565" fill="#334155" font-size="12">senha_hash : VARCHAR(255)</text>
+    <text x="46" y="585" fill="#0f172a" font-size="12" font-weight="600">role : ENUM (ADMIN | FUNCIONARIO_UBS)</text>
+    <text x="46" y="607" fill="#2563eb" font-size="12" font-weight="700">[Ref Lógica] ubs_id : UUID (Nullable p/ ADMIN)</text>
+    <text x="46" y="627" fill="#334155" font-size="12">ativo : BOOLEAN</text>
+    <text x="46" y="647" fill="#64748b" font-size="11.5">created_at / updated_at : TIMESTAMPTZ</text>
+    <rect x="44" y="656" width="292" height="22" rx="4" fill="#eff6ff"/>
+    <text x="190" y="671" text-anchor="middle" fill="#1d4ed8" font-size="11" font-weight="600">Fase 2: Delegação Administrativa</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- BANCO 3: db_saude (:5435)                                 -->
+  <!-- ========================================================= -->
+  <g filter="url(#shadow)">
+    <rect x="425" y="110" width="335" height="285" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="2"/>
+    <rect x="425" y="110" width="335" height="36" rx="9" fill="#16a34a"/>
+    <text x="592" y="133" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="700">db_saude (:5435) — profissionais_saude</text>
+
+    <text x="441" y="168" fill="#15803d" font-size="12" font-weight="700">[PK] id : UUID</text>
+    <text x="441" y="192" fill="#2563eb" font-size="12" font-weight="700">[Ref Lógica] ubs_id : UUID (NOT NULL)</text>
+    <text x="441" y="214" fill="#334155" font-size="12">nome : VARCHAR(150)</text>
+    <text x="441" y="236" fill="#0f172a" font-size="12" font-weight="600">[UK] cpf : VARCHAR(14)</text>
+    <text x="441" y="258" fill="#334155" font-size="12">registro_conselho : VARCHAR(40) (CRM/CRP...)</text>
+    <text x="441" y="280" fill="#0f172a" font-size="12" font-weight="600">especialidade : ENUM</text>
+    <text x="455" y="297" fill="#64748b" font-size="10.5">(CLINICA_MEDICA, PSICOLOGIA, NUTRICIONAL, ODONTO)</text>
+    <text x="441" y="318" fill="#334155" font-size="12">ativo : BOOLEAN</text>
+    <text x="441" y="338" fill="#2563eb" font-size="12" font-weight="700">[Ref Lógica] cadastrado_por_id : UUID (RNF07)</text>
+    <text x="441" y="356" fill="#64748b" font-size="11.5">created_at / updated_at : TIMESTAMPTZ</text>
+    <rect x="439" y="364" width="307" height="22" rx="4" fill="#f0fdf4"/>
+    <text x="592" y="379" text-anchor="middle" fill="#15803d" font-size="11" font-weight="600">Fase 3 (Parte 1): Corpo Clínico da UBS</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- BANCO 4: db_agenda (:5436) — 2 TABELAS FÍSICAS            -->
+  <!-- ========================================================= -->
+  <g filter="url(#shadow)">
+    <rect x="825" y="102" width="350" height="585" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+    <rect x="825" y="102" width="350" height="36" rx="10" fill="#7c3aed"/>
+    <text x="1000" y="125" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">db_agenda (:5436) — 2 Tabelas Relacionadas</text>
+
+    <!-- Tabela 4.1: agendas -->
+    <rect x="841" y="150" width="318" height="312" rx="8" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5"/>
+    <rect x="841" y="150" width="318" height="28" rx="7" fill="#ede9fe"/>
+    <text x="1000" y="169" text-anchor="middle" fill="#5b21b6" font-size="12.5" font-weight="700">Tabela 1: agendas (Configuração RF01-04)</text>
+
+    <text x="853" y="194" fill="#6d28d9" font-size="11.5" font-weight="700">[PK] id : UUID</text>
+    <text x="853" y="213" fill="#2563eb" font-size="11.5" font-weight="700">[Ref Lógica] ubs_id : UUID</text>
+    <text x="853" y="232" fill="#2563eb" font-size="11.5" font-weight="700">[Ref Lógica] profissional_saude_id : UUID</text>
+    <text x="853" y="251" fill="#0f172a" font-size="11.5" font-weight="600">especialidade : ENUM (Copiado do Médico)</text>
+    <text x="853" y="270" fill="#0f172a" font-size="11.5" font-weight="600">classificacao : ENUM (RF03 Obrigatório)</text>
+    <text x="865" y="285" fill="#64748b" font-size="10">(LIVRE, GESTANTE, DOENCA_CRONICA, CRIANCA, PUERPERA)</text>
+    <text x="853" y="303" fill="#0f172a" font-size="11.5" font-weight="600">status : ENUM (AGENDA_ABERTA, CANCELADA...)</text>
+    <text x="853" y="321" fill="#334155" font-size="11.5">data_inicio / data_fim : DATE</text>
+    <text x="853" y="339" fill="#334155" font-size="11.5">dias_atendimento : ARRAY[VARCHAR] (SEG, QUA...)</text>
+    <text x="853" y="357" fill="#334155" font-size="11.5">horario_inicio / horario_fim : TIME</text>
+    <text x="853" y="375" fill="#334155" font-size="11.5">duracao_agenda_minutos • recorrencia</text>
+    <text x="853" y="393" fill="#334155" font-size="11.5">quantidade_vagas : INTEGER</text>
+    <text x="853" y="411" fill="#2563eb" font-size="11.5" font-weight="700">[Ref Lógica] criado_por_funcionario_id : UUID</text>
+    <text x="853" y="429" fill="#2563eb" font-size="11.5" font-weight="700">[Ref Lógica] cancelado_por_funcionario_id : UUID</text>
+    <text x="853" y="447" fill="#334155" font-size="11.5">motivo_cancelamento : VARCHAR(255)</text>
+
+    <!-- Relação Física 1:N entre agendas e turnos_atendimento -->
+    <line x1="1000" y1="462" x2="1000" y2="495" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#arrow-fk)"/>
+    <rect x="915" y="468" width="170" height="20" rx="4" fill="#ddd6fe"/>
+    <text x="1000" y="482" text-anchor="middle" fill="#5b21b6" font-size="10.5" font-weight="700">FK Física 1:N (CASCADE)</text>
+
+    <!-- Tabela 4.2: turnos_atendimento -->
+    <rect x="841" y="498" width="318" height="174" rx="8" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5"/>
+    <rect x="841" y="498" width="318" height="28" rx="7" fill="#ede9fe"/>
+    <text x="1000" y="517" text-anchor="middle" fill="#5b21b6" font-size="12.5" font-weight="700">Tabela 2: turnos_atendimento (Slots/Dias)</text>
+
+    <text x="853" y="542" fill="#6d28d9" font-size="11.5" font-weight="700">[PK] id : UUID</text>
+    <text x="853" y="561" fill="#7c3aed" font-size="11.5" font-weight="700">[FK Física] agenda_id : UUID → agendas.id</text>
+    <text x="853" y="580" fill="#0f172a" font-size="11.5" font-weight="600">data_turno : DATE (Dia gerado p/ atendimento)</text>
+    <text x="853" y="599" fill="#334155" font-size="11.5">horario_inicio / horario_fim : TIME</text>
+    <text x="853" y="618" fill="#0f172a" font-size="11.5" font-weight="600">vagas_totais / vagas_disponiveis : INTEGER</text>
+    <text x="853" y="637" fill="#0f172a" font-size="11.5" font-weight="600">status : ENUM (ATIVO | CANCELADO)</text>
+    <text x="853" y="656" fill="#334155" font-size="11.5">motivo_cancelamento : VARCHAR(255)</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- LINHAS PONTILHADAS: REFERÊNCIAS LÓGICAS POR UUID          -->
+  <!-- ========================================================= -->
+  <!-- db_gestao.ubs_id -> db_ubs.id -->
+  <path d="M 350 602 L 385 602 L 385 200 L 354 200" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrow-logical)"/>
+
+  <!-- db_saude.ubs_id -> db_ubs.id -->
+  <line x1="425" y1="188" x2="354" y2="188" stroke="#2563eb" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrow-logical)"/>
+
+  <!-- db_saude.cadastrado_por_id -> db_gestao.id -->
+  <path d="M 592 395 L 592 480 L 354 480" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrow-logical)"/>
+
+  <!-- db_agenda.profissional_saude_id -> db_saude.id -->
+  <line x1="841" y1="228" x2="764" y2="228" stroke="#2563eb" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrow-logical)"/>
+
+  <!-- Legenda no Rodapé -->
+  <rect x="24" y="704" width="1152" height="38" rx="8" fill="#e2e8f0"/>
+  <line x1="48" y1="723" x2="90" y2="723" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#arrow-fk)"/>
+  <text x="100" y="727" fill="#1e293b" font-size="12" font-weight="600">Chave Estrangeira Física (FOREIGN KEY no mesmo banco PostgreSQL)</text>
+
+  <line x1="560" y1="723" x2="602" y2="723" stroke="#2563eb" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrow-logical)"/>
+  <text x="612" y="727" fill="#1e293b" font-size="12" font-weight="600">Referência Lógica por UUID (Validada via HTTP Síncrono + Eventos RabbitMQ)</text>
+</svg>
+

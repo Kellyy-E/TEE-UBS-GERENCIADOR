@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 820" width="100%" height="100%" font-family="'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <!-- Sombras suaves -->
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.10"/>
+    </filter>
+
+    <!-- Marcadores de setas -->
+    <marker id="arrow-sync" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-actor" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-async" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#ea580c"/>
+    </marker>
+    <marker id="arrow-db" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <!-- Fundo -->
+  <rect width="1160" height="820" rx="14" fill="#f8fafc"/>
+
+  <!-- Cabeçalho -->
+  <rect x="24" y="20" width="1112" height="66" rx="10" fill="#0f172a"/>
+  <text x="48" y="49" fill="#ffffff" font-size="20" font-weight="700">Fluxo de Funcionamento: Sistema de Agendamento em UBS (Fases 1, 2 e 3)</text>
+  <text x="48" y="71" fill="#94a3b8" font-size="13">Arquitetura de Microsserviços Independentes • Fluxo de Gênese • Validação HTTP Síncrona • Cascata Assíncrona (RabbitMQ)</text>
+
+  <!-- ========================================================= -->
+  <!-- CAMADA 1: ATORES E PASSOS DO FLUXO DE GÊNESE              -->
+  <!-- ========================================================= -->
+  <rect x="24" y="102" width="1112" height="145" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="44" y="126" fill="#475569" font-size="12" font-weight="700" letter-spacing="0.8">1. ATORES E ORDEM DE EXECUÇÃO (FLUXO DE GÊNESE)</text>
+
+  <!-- Ator 1: Admin Raiz -->
+  <rect x="44" y="140" width="460" height="90" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <circle cx="80" cy="185" r="22" fill="#1d4ed8"/>
+  <text x="80" y="190" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">ADMIN</text>
+  <text x="116" y="162" fill="#1e3a8a" font-size="14" font-weight="700">Administrador Raiz (Fases 1 e 2)</text>
+  <text x="116" y="182" fill="#1e40af" font-size="12">① Faz login em ms-gestao (:8001) → recebe JWT (role=ADMIN)</text>
+  <text x="116" y="200" fill="#1e40af" font-size="12">② Cria a UBS em ms-ubs (:8002) → gera o ubs_id único (RN01)</text>
+  <text x="116" y="218" fill="#1e40af" font-size="12">③ Cadastra Funcionário em ms-gestao (:8001) vinculado ao ubs_id</text>
+
+  <!-- Ator 2: Funcionário da UBS -->
+  <rect x="540" y="140" width="576" height="90" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+  <circle cx="578" cy="185" r="22" fill="#15803d"/>
+  <text x="578" y="190" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">GESTOR</text>
+  <text x="614" y="162" fill="#14532d" font-size="14" font-weight="700">Funcionário da UBS (Fase 3 — Operação Isolada por Unidade RNF08)</text>
+  <text x="614" y="182" fill="#166534" font-size="12">④ Faz login em ms-gestao (:8001) → recebe JWT com (role=FUNCIONARIO_UBS + ubs_id)</text>
+  <text x="614" y="200" fill="#166534" font-size="12">⑤ Cadastra Médico/Psicólogo/etc. em ms-saude (:8003) → vinculado automaticamente ao ubs_id</text>
+  <text x="614" y="218" fill="#166534" font-size="12">⑥ Abre Agenda em ms-agenda (:8004) → define período, classificação (RF03) e gera turnos/vagas</text>
+
+  <!-- ========================================================= -->
+  <!-- CAMADA 2: OS 4 MICROSSERVIÇOS E COMUNICAÇÃO SÍNCRONA      -->
+  <!-- ========================================================= -->
+  <!-- MS-GESTAO -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="295" width="245" height="190" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="2"/>
+    <rect x="40" y="295" width="245" height="38" rx="9" fill="#2563eb"/>
+    <text x="162" y="319" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">ms-gestao (:8001)</text>
+    <text x="56" y="352" fill="#0f172a" font-size="12" font-weight="700">Profissionais da Gestão &amp; Auth</text>
+    <text x="56" y="372" fill="#475569" font-size="11.5">• Seed automático Admin Raiz</text>
+    <text x="56" y="390" fill="#475569" font-size="11.5">• POST /api/v1/auth/login (JWT)</text>
+    <text x="56" y="408" fill="#475569" font-size="11.5">• POST /api/v1/gestao/funcionarios</text>
+    <text x="56" y="426" fill="#475569" font-size="11.5">• GET /api/v1/gestao/funcionarios</text>
+    <rect x="54" y="442" width="217" height="28" rx="6" fill="#eff6ff"/>
+    <text x="162" y="460" text-anchor="middle" fill="#1d4ed8" font-size="11" font-weight="600">Emite JWT com role + ubs_id</text>
+  </g>
+
+  <!-- MS-UBS -->
+  <g filter="url(#shadow)">
+    <rect x="330" y="295" width="245" height="190" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="2"/>
+    <rect x="330" y="295" width="245" height="38" rx="9" fill="#0d9488"/>
+    <text x="452" y="319" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">ms-ubs (:8002)</text>
+    <text x="346" y="352" fill="#0f172a" font-size="12" font-weight="700">Unidades Básicas de Saúde</text>
+    <text x="346" y="372" fill="#475569" font-size="11.5">• Base estrutural do sistema (RN01)</text>
+    <text x="346" y="390" fill="#475569" font-size="11.5">• POST /api/v1/ubs (Apenas Admin)</text>
+    <text x="346" y="408" fill="#475569" font-size="11.5">• GET /api/v1/ubs/{id}</text>
+    <text x="346" y="426" fill="#475569" font-size="11.5">• PATCH /api/v1/ubs/{id}</text>
+    <rect x="344" y="442" width="217" height="28" rx="6" fill="#f0fdfa"/>
+    <text x="452" y="460" text-anchor="middle" fill="#0f766e" font-size="11" font-weight="600">Gera identificador único ubs_id</text>
+  </g>
+
+  <!-- MS-SAUDE -->
+  <g filter="url(#shadow)">
+    <rect x="620" y="295" width="245" height="190" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="2"/>
+    <rect x="620" y="295" width="245" height="38" rx="9" fill="#16a34a"/>
+    <text x="742" y="319" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">ms-saude (:8003)</text>
+    <text x="636" y="352" fill="#0f172a" font-size="12" font-weight="700">Profissionais da Saúde</text>
+    <text x="636" y="372" fill="#475569" font-size="11.5">• Médicos, Psicól., Nutric., Odonto</text>
+    <text x="636" y="390" fill="#475569" font-size="11.5">• POST /api/v1/saude/profissionais</text>
+    <text x="636" y="408" fill="#475569" font-size="11.5">• PATCH /api/v1/saude/profissionais/{id}</text>
+    <text x="636" y="426" fill="#475569" font-size="11.5">• GET /internal/v1/profissionais/{id}</text>
+    <rect x="634" y="442" width="217" height="28" rx="6" fill="#f0fdf4"/>
+    <text x="742" y="460" text-anchor="middle" fill="#15803d" font-size="11" font-weight="600">Isolado pela UBS do funcionário</text>
+  </g>
+
+  <!-- MS-AGENDA -->
+  <g filter="url(#shadow)">
+    <rect x="905" y="295" width="230" height="190" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
+    <rect x="905" y="295" width="230" height="38" rx="9" fill="#7c3aed"/>
+    <text x="1020" y="319" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">ms-agenda (:8004)</text>
+    <text x="920" y="352" fill="#0f172a" font-size="12" font-weight="700">Gestão de Agendas e Turnos</text>
+    <text x="920" y="372" fill="#475569" font-size="11.5">• POST /api/v1/agendas (RF01-03)</text>
+    <text x="920" y="390" fill="#475569" font-size="11.5">• Classificação obrigatória (RF03)</text>
+    <text x="920" y="408" fill="#475569" font-size="11.5">• Gera slots/turnos e vagas (RN02)</text>
+    <text x="920" y="426" fill="#475569" font-size="11.5">• POST /agendas/{id}/cancelar (RF04)</text>
+    <rect x="918" y="442" width="204" height="28" rx="6" fill="#f5f3ff"/>
+    <text x="1020" y="460" text-anchor="middle" fill="#6d28d9" font-size="11" font-weight="600">Cancelamento Total ou Parcial</text>
+  </g>
+
+  <!-- Setas de Validação HTTP Síncrona entre Microsserviços -->
+  <!-- ms-gestao -> ms-ubs -->
+  <line x1="285" y1="385" x2="326" y2="385" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrow-sync)"/>
+  <rect x="275" y="256" width="130" height="28" rx="5" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="340" y="274" text-anchor="middle" fill="#1e40af" font-size="10.5" font-weight="600">HTTP: Valida ubs_id</text>
+  <line x1="307" y1="284" x2="307" y2="380" stroke="#93c5fd" stroke-width="1" stroke-dasharray="3,3"/>
+
+  <!-- ms-saude -> ms-ubs -->
+  <line x1="620" y1="385" x2="579" y2="385" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrow-sync)"/>
+  <rect x="530" y="256" width="135" height="28" rx="5" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="597" y="274" text-anchor="middle" fill="#1e40af" font-size="10.5" font-weight="600">HTTP: Valida UBS ativa</text>
+  <line x1="597" y1="284" x2="597" y2="380" stroke="#93c5fd" stroke-width="1" stroke-dasharray="3,3"/>
+
+  <!-- ms-agenda -> ms-saude -->
+  <line x1="905" y1="385" x2="869" y2="385" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrow-sync)"/>
+  <rect x="780" y="256" width="215" height="28" rx="5" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="887" y="274" text-anchor="middle" fill="#1e40af" font-size="10.5" font-weight="600">HTTP: /internal/v1/profissionais/{id}</text>
+  <line x1="885" y1="284" x2="885" y2="380" stroke="#93c5fd" stroke-width="1" stroke-dasharray="3,3"/>
+
+  <!-- ========================================================= -->
+  <!-- CAMADA 3: BANCOS DE DADOS ISOLADOS (DATABASE PER SERVICE) -->
+  <!-- ========================================================= -->
+  <!-- DB Gestao -->
+  <line x1="162" y1="485" x2="162" y2="520" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow-db)"/>
+  <rect x="77" y="524" width="170" height="54" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="162" y="546" text-anchor="middle" fill="#1e293b" font-size="12.5" font-weight="700">PostgreSQL: db_gestao</text>
+  <text x="162" y="564" text-anchor="middle" fill="#475569" font-size="11">Porta 5433 • tab: profissionais_gestao</text>
+
+  <!-- DB UBS -->
+  <line x1="452" y1="485" x2="452" y2="520" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow-db)"/>
+  <rect x="367" y="524" width="170" height="54" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="452" y="546" text-anchor="middle" fill="#1e293b" font-size="12.5" font-weight="700">PostgreSQL: db_ubs</text>
+  <text x="452" y="564" text-anchor="middle" fill="#475569" font-size="11">Porta 5434 • tab: unidades_saude</text>
+
+  <!-- DB Saude -->
+  <line x1="742" y1="485" x2="742" y2="520" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow-db)"/>
+  <rect x="657" y="524" width="170" height="54" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="742" y="546" text-anchor="middle" fill="#1e293b" font-size="12.5" font-weight="700">PostgreSQL: db_saude</text>
+  <text x="742" y="564" text-anchor="middle" fill="#475569" font-size="11">Porta 5435 • tab: profissionais_saude</text>
+
+  <!-- DB Agenda -->
+  <line x1="1020" y1="485" x2="1020" y2="520" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow-db)"/>
+  <rect x="920" y="524" width="200" height="54" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="1020" y="546" text-anchor="middle" fill="#1e293b" font-size="12.5" font-weight="700">PostgreSQL: db_agenda</text>
+  <text x="1020" y="564" text-anchor="middle" fill="#475569" font-size="11">Porta 5436 • agendas &amp; turnos</text>
+
+  <!-- ========================================================= -->
+  <!-- CAMADA 4: MENSAGERIA ASSÍNCRONA (RABBITMQ)                -->
+  <!-- ========================================================= -->
+  <g filter="url(#shadow)">
+    <rect x="24" y="608" width="1112" height="145" rx="10" fill="#fff7ed" stroke="#fdba74" stroke-width="2"/>
+    <rect x="24" y="608" width="1112" height="34" rx="9" fill="#ea580c"/>
+    <text x="580" y="630" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="700">BARRAMENTO DE EVENTOS ASSÍNCRONOS — RabbitMQ (:5672 / Painel :15672) • Exchange Topic: "ubs.events"</text>
+
+    <!-- Passo Assíncrono 1 -->
+    <rect x="48" y="656" width="320" height="80" rx="8" fill="#ffffff" stroke="#fb923c" stroke-width="1.5"/>
+    <text x="64" y="678" fill="#9a3412" font-size="12.5" font-weight="700">1. Evento: ubs.atualizada (ativa=false)</text>
+    <text x="64" y="698" fill="#475569" font-size="11.5">• Publicado por: ms-ubs</text>
+    <text x="64" y="716" fill="#475569" font-size="11.5">• Fila consumidora: ms-saude.ubs-events</text>
+    <text x="64" y="730" fill="#c2410c" font-size="11" font-weight="600">→ Desativa todos os profissionais da UBS</text>
+
+    <!-- Seta 1 -> 2 -->
+    <line x1="368" y1="696" x2="412" y2="696" stroke="#ea580c" stroke-width="2.5" marker-end="url(#arrow-async)"/>
+
+    <!-- Passo Assíncrono 2 -->
+    <rect x="420" y="656" width="340" height="80" rx="8" fill="#ffffff" stroke="#fb923c" stroke-width="1.5"/>
+    <text x="436" y="678" fill="#9a3412" font-size="12.5" font-weight="700">2. Evento: saude.profissional_desativado</text>
+    <text x="436" y="698" fill="#475569" font-size="11.5">• Publicado por: ms-saude</text>
+    <text x="436" y="716" fill="#475569" font-size="11.5">• Fila consumidora: ms-agenda.saude-events</text>
+    <text x="436" y="730" fill="#c2410c" font-size="11" font-weight="600">→ Cancela automaticamente agendas ativas do médico</text>
+
+    <!-- Seta 2 -> 3 -->
+    <line x1="760" y1="696" x2="804" y2="696" stroke="#ea580c" stroke-width="2.5" marker-end="url(#arrow-async)"/>
+
+    <!-- Passo Assíncrono 3 -->
+    <rect x="812" y="656" width="300" height="80" rx="8" fill="#ffffff" stroke="#fb923c" stroke-width="1.5"/>
+    <text x="828" y="678" fill="#9a3412" font-size="12.5" font-weight="700">3. Evento: agenda.cancelada / aberta</text>
+    <text x="828" y="698" fill="#475569" font-size="11.5">• Publicado por: ms-agenda</text>
+    <text x="828" y="716" fill="#475569" font-size="11.5">• Informa vagas liberadas/canceladas (RN05)</text>
+    <text x="828" y="730" fill="#c2410c" font-size="11" font-weight="600">→ Pronto para futuros MS (Agendamento/Notif.)</text>
+  </g>
+
+  <!-- Rodapé / Legenda -->
+  <rect x="24" y="768" width="1112" height="36" rx="8" fill="#e2e8f0"/>
+  <line x1="48" y1="786" x2="82" y2="786" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrow-sync)"/>
+  <text x="92" y="790" fill="#1e293b" font-size="12" font-weight="600">Chamada Síncrona HTTP (Validação imediata)</text>
+
+  <line x1="390" y1="786" x2="424" y2="786" stroke="#ea580c" stroke-width="2.5" marker-end="url(#arrow-async)"/>
+  <text x="434" y="790" fill="#1e293b" font-size="12" font-weight="600">Evento Assíncrono RabbitMQ (Desacoplado em cascata)</text>
+
+  <line x1="785" y1="786" x2="819" y2="786" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-db)"/>
+  <text x="829" y="790" fill="#1e293b" font-size="12" font-weight="600">Persistência Isolada (Database per Service)</text>
+</svg>
