@@ -103,8 +103,6 @@ services:
     depends_on:
       db-ubs:
         condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
 
   ms-gestao:
     build:
@@ -123,8 +121,6 @@ services:
     depends_on:
       db-gestao:
         condition: service_healthy
-      ms-ubs:
-        condition: service_started
 
   ms-saude:
     build:
@@ -141,10 +137,6 @@ services:
     depends_on:
       db-saude:
         condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      ms-ubs:
-        condition: service_started
 
   ms-agenda:
     build:
@@ -161,10 +153,6 @@ services:
     depends_on:
       db-agenda:
         condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      ms-saude:
-        condition: service_started
 
 volumes:
   pgdata_gestao:
