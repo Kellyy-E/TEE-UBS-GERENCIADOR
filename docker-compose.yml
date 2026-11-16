@@ -4,7 +4,7 @@ services:
   # ==========================================
   db-gestao:
     image: postgres:16-alpine
-    container_name: pet_db_gestao
+    container_name: ubs_db_gestao
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -21,7 +21,7 @@ services:
 
   db-ubs:
     image: postgres:16-alpine
-    container_name: pet_db_ubs
+    container_name: ubs_db_ubs
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -38,7 +38,7 @@ services:
 
   db-saude:
     image: postgres:16-alpine
-    container_name: pet_db_saude
+    container_name: ubs_db_saude
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -55,7 +55,7 @@ services:
 
   db-agenda:
     image: postgres:16-alpine
-    container_name: pet_db_agenda
+    container_name: ubs_db_agenda
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -72,7 +72,8 @@ services:
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
-    container_name: pet_rabbitmq
+    container_name: ubs_rabbitmq
+    user: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
@@ -92,7 +93,7 @@ services:
     build:
       context: ./services/ms-ubs
       dockerfile: Dockerfile
-    container_name: pet_ms_ubs
+    container_name: ubs_ms_ubs
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db-ubs:5432/db_ubs
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672/
@@ -109,7 +110,7 @@ services:
     build:
       context: ./services/ms-gestao
       dockerfile: Dockerfile
-    container_name: pet_ms_gestao
+    container_name: ubs_ms_gestao
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db-gestao:5432/db_gestao
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672/
@@ -129,7 +130,7 @@ services:
     build:
       context: ./services/ms-saude
       dockerfile: Dockerfile
-    container_name: pet_ms_saude
+    container_name: ubs_ms_saude
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db-saude:5432/db_saude
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672/
@@ -149,7 +150,7 @@ services:
     build:
       context: ./services/ms-agenda
       dockerfile: Dockerfile
-    container_name: pet_ms_agenda
+    container_name: ubs_ms_agenda
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db-agenda:5432/db_agenda
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672/
