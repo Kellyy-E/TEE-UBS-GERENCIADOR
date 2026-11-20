@@ -18,7 +18,7 @@ interface FuncionariosPageProps {
   ubsList: UBSResponse[];
   funcionarios: ProfissionalGestaoResponse[];
   onCreateFuncionario: (
-    novo: Omit<ProfissionalGestaoResponse, 'id' | 'created_at' | 'updated_at'>
+    novo: Omit<ProfissionalGestaoResponse, 'id' | 'created_at' | 'updated_at'> & { senha: string }
   ) => void;
   onUpdateFuncionario: (
     id: string,
@@ -40,6 +40,7 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
   const [nome, setNome] = useState<string>('');
   const [email, setEmail] = useState<string>('');
   const [cpf, setCpf] = useState<string>('');
+  const [senha, setSenha] = useState<string>('');
   const [role, setRole] = useState<RoleGestao>('FUNCIONARIO_UBS');
   const [ubsId, setUbsId] = useState<string>(ubsList[0]?.id || '');
   const [ativo, setAtivo] = useState<boolean>(true);
@@ -59,6 +60,7 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
     setNome('');
     setEmail('');
     setCpf('');
+    setSenha('');
     setRole('FUNCIONARIO_UBS');
     setUbsId(ubsList[0]?.id || '');
     setAtivo(true);
@@ -98,6 +100,7 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
         nome,
         email,
         cpf,
+        senha,
         role: 'FUNCIONARIO_UBS',
         ubs_id: ubsId,
         ativo: true,
@@ -301,6 +304,13 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
                   />
                 </div>
               </div>
+
+              {!editandoFunc && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Senha inicial (mínimo 6 caracteres)</label>
+                  <input type="password" minLength={6} required value={senha} onChange={(e) => setSenha(e.target.value)} className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg" />
+                </div>
+              )}
 
               {editandoFunc && (
                 <div>

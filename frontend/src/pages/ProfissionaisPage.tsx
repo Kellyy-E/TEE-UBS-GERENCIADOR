@@ -28,7 +28,7 @@ interface ProfissionaisPageProps {
     novo: Omit<
       ProfissionalSaudeResponse,
       'id' | 'created_at' | 'updated_at' | 'cadastrado_por_id'
-    >
+    > & { senha: string }
   ) => void;
   onUpdateProfissional: (
     id: string,
@@ -64,6 +64,7 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
   const [nome, setNome] = useState<string>('');
   const [email, setEmail] = useState<string>('');
   const [cpf, setCpf] = useState<string>('');
+  const [senha, setSenha] = useState<string>('');
   const [registroConselho, setRegistroConselho] = useState<string>('');
   const [especialidade, setEspecialidade] =
     useState<EspecialidadeSaude>('MEDICINA');
@@ -100,6 +101,7 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
     setNome('');
     setEmail('');
     setCpf('');
+    setSenha('');
     setRegistroConselho('');
     setEspecialidade('MEDICINA');
     setAtivo(true);
@@ -136,6 +138,7 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
         nome,
         email,
         cpf,
+        senha,
         registro_conselho: registroConselho,
         modulo,
         especialidade,
@@ -534,6 +537,13 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
                   />
                 </div>
               </div>
+
+              {!editandoProf && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Senha inicial (mínimo 6 caracteres)</label>
+                  <input type="password" minLength={6} required value={senha} onChange={(e) => setSenha(e.target.value)} className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg" />
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

@@ -28,7 +28,7 @@ interface AgendasPageProps {
   profissionais: ProfissionalSaudeResponse[];
   openCreateInitially?: boolean;
   onClearInitialCreate?: () => void;
-  onCreateAgenda: (nova: Omit<AgendaResponse, 'id' | 'created_at'>) => void;
+  onCreateAgenda: (nova: Omit<AgendaResponse, 'id' | 'created_at'> & { abrir_imediatamente: boolean }) => void;
   onAbrirAgenda: (agendaId: string) => void;
   onCancelarAgenda: (
     agendaId: string,
@@ -147,6 +147,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
       especialidade: prof.especialidade,
       classificacao: classificacaoFinal,
       status: abrirImediatamente ? 'AGENDA_ABERTA' : 'RASCUNHO',
+      abrir_imediatamente: abrirImediatamente,
       data_inicio: dataInicio,
       data_fim: dataFim,
       dias_atendimento: diasSelecionados,
