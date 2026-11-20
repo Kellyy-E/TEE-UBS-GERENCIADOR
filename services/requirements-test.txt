@@ -1,0 +1,10 @@
+# Dependências de teste (compartilhadas pelos 4 microsserviços)
+# Instale junto com os requirements.txt de cada serviço:
+#   pip install -r ms-gestao/requirements.txt -r ms-ubs/requirements.txt -r ms-saude/requirements.txt -r ms-agenda/requirements.txt -r requirements-test.txt
+pytest>=8.0
+pytest-asyncio>=0.24
+pytest-cov>=5.0
+aiosqlite>=0.20
+respx>=0.21
+httpx>=0.27.2
+email-validator>=2.0
