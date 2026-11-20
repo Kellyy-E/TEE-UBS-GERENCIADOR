@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Lock, Mail, ShieldPlus, UserCheck } from 'lucide-react';
+import { api, authToken } from '../services/api.ts';
 import {
   ProfissionalGestaoResponse,
   ProfissionalSaudeResponse,
@@ -24,54 +25,41 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onLoginSuccess,
 }) => {
   const [tipoAcesso, setTipoAcesso] = useState<'GESTAO' | 'SAUDE'>('GESTAO');
-  const [email, setEmail] = useState('eurikelly.gestao@ubscentral.gov.br');
-  const [senha, setSenha] = useState('123456');
+  const [email, setEmail] = useState('admin@ufpi.edu.br');
+  const [senha, setSenha] = useState('admin123');
   const [erro, setErro] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [carregando, setCarregando] = useState(false);
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro(null);
+    setCarregando(true);
+    try {
+      const result = await api.login(tipoAcesso, email.trim(), senha);
+      authToken.set(result.access_token);
 
-    if (tipoAcesso === 'GESTAO') {
-      // Simula POST /api/v1/auth/login (ms-gestao)
-      const user = funcionarios.find(
-        (f) => f.email.toLowerCase() === email.trim().toLowerCase()
-      );
-      if (!user) {
-        setErro('E-mail não encontrado em ms-gestao.');
-        return;
+      // O token do login traz id, perfil e UBS; o nome vem da listagem quando o perfil pode acessá-la.
+      const id: string = result.user_id ?? result.profissional_id;
+      const role: RoleGestao = result.role;
+      const ubs_id: string | null = result.ubs_id ?? null;
+
+      let nome = email.trim();
+      try {
+        const lista: Array<{ id: string; nome: string }> =
+          tipoAcesso === 'GESTAO'
+            ? await api.listFuncionarios()
+            : await api.listProfissionais();
+        nome = lista.find((item) => String(item.id) === String(id))?.nome ?? nome;
+      } catch {
+        // Sem permissão de listagem (ex.: profissional da saúde): usa o e-mail como nome.
       }
-      if (!user.ativo) {
-        setErro('Conta de profissional da gestão inativa (RF38).');
-        return;
-      }
-      onLoginSuccess({
-        id: user.id,
-        nome: user.nome,
-        email: user.email,
-        role: user.role,
-        ubs_id: user.ubs_id,
-      });
-    } else {
-      // Simula POST /api/v1/saude/auth/login (ms-saude - RF45)
-      const prof = profissionaisSaude.find(
-        (p) => p.email.toLowerCase() === email.trim().toLowerCase()
-      );
-      if (!prof) {
-        setErro('E-mail não encontrado em ms-saude.');
-        return;
-      }
-      if (!prof.ativo) {
-        setErro('Acesso do profissional da saúde encontra-se inativo.');
-        return;
-      }
-      onLoginSuccess({
-        id: prof.id,
-        nome: prof.nome,
-        email: prof.email,
-        role: 'PROFISSIONAL_SAUDE',
-        ubs_id: prof.ubs_id,
-      });
+
+      await onLoginSuccess({ id, nome, email: email.trim(), role, ubs_id });
+    } catch (error) {
+      authToken.clear();
+      setErro(error instanceof Error ? error.message : 'Não foi possível realizar o login.');
+    } finally {
+      setCarregando(false);
     }
   };
 
@@ -178,9 +166,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
           <button
             type="submit"
-            className="w-full py-2.5 px-4 bg-[#004489] hover:bg-[#003366] text-white font-semibold text-sm rounded-lg shadow-sm transition-colors"
+            disabled={carregando}
+            className="w-full disabled:opacity-60 py-2.5 px-4 bg-[#004489] hover:bg-[#003366] text-white font-semibold text-sm rounded-lg shadow-sm transition-colors"
           >
-            Entrar no Sistema
+            {carregando ? 'Entrando...' : 'Entrar no Sistema'}
           </button>
 
           {/* Atalhos rápidos de perfis para teste do protótipo */}
