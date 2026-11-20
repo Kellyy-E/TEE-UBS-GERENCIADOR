@@ -219,6 +219,16 @@ async def abrir_agenda(
             detail="Violação de isolamento (RNF08): Esta agenda pertence a outra UBS.",
         )
 
+    if agenda.status != StatusAgenda.RASCUNHO:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Somente agendas em RASCUNHO podem ser abertas.",
+        )
+    if not any(turno.status == StatusTurno.ATIVO for turno in agenda.turnos):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Não é possível abrir uma agenda sem turnos ativos.",
+        )
     agenda.status = StatusAgenda.AGENDA_ABERTA
     await db.commit()
     await db.refresh(agenda)
@@ -252,6 +262,18 @@ async def cancelar_agenda(
             detail="Violação de isolamento (RNF08): Esta agenda pertence a outra UBS.",
         )
 
+    if agenda.status in (StatusAgenda.CANCELADA_TOTALMENTE, StatusAgenda.ENCERRADA):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Não é possível cancelar uma agenda totalmente cancelada ou encerrada.",
+        )
+
+    if agenda.status not in (StatusAgenda.AGENDA_ABERTA, StatusAgenda.CANCELADA_PARCIALMENTE):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Somente agendas abertas ou parcialmente canceladas podem receber novo cancelamento.",
+        )
+
     turnos_afetados: List[str] = []
 
     if payload.cancelamento_total:
@@ -265,6 +287,12 @@ async def cancelar_agenda(
             turnos_afetados.append(str(turno.id))
     else:
         ids_para_cancelar = set(payload.turnos_ids or [])
+        ids_validos = {turno.id for turno in agenda.turnos if turno.status == StatusTurno.ATIVO}
+        if not ids_para_cancelar or not ids_para_cancelar.issubset(ids_validos):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Informe somente turnos ativos pertencentes a esta agenda.",
+            )
         for turno in agenda.turnos:
             if turno.id in ids_para_cancelar:
                 turno.status = StatusTurno.CANCELADO
@@ -277,7 +305,12 @@ async def cancelar_agenda(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Nenhum dos turnos informados pertence a esta agenda.",
             )
-        agenda.status = StatusAgenda.CANCELADA_PARCIALMENTE
+        restantes_ativos = [t for t in agenda.turnos if t.status == StatusTurno.ATIVO]
+        agenda.status = (
+            StatusAgenda.CANCELADA_TOTALMENTE
+            if not restantes_ativos
+            else StatusAgenda.CANCELADA_PARCIALMENTE
+        )
         agenda.motivo_cancelamento = payload.motivo
         agenda.cancelado_por_funcionario_id = current_user.user_id
 
