@@ -20,13 +20,21 @@ Monorepo da arquitetura em microsserviços do Sistema de Gerenciamento de Atendi
 
 ---
 
+## Frontend, API Gateway e autenticação
+
+O frontend React consome as APIs por meio do API Gateway (Nginx). O navegador acessa o frontend em `http://localhost:3000` e as chamadas `/api/...` são encaminhadas ao gateway. O gateway também fica publicado em `http://localhost:8080`. O cliente HTTP centralizado envia `Authorization: Bearer <JWT>` após o login.
+
 ## Como Executar com Docker Compose
 
-1. Suba toda a infraestrutura (4 bancos PostgreSQL isolados, RabbitMQ e os 4 microsserviços):
+1. Suba toda a infraestrutura (4 bancos PostgreSQL isolados, RabbitMQ, os 4 microsserviços, API Gateway e frontend):
 
 ```bash
 docker compose up --build
 ```
+
+- **Frontend:** `http://localhost:3000`
+- **API Gateway:** `http://localhost:8080`
+- **Login inicial:** `admin@ufpi.edu.br` / `admin123` (altere as credenciais em produção).
 
 2. Acesse a documentação interativa (Swagger UI) de cada microsserviço diretamente:
    - **Swagger `ms-gestao`:** `http://localhost:8001/docs`
@@ -40,11 +48,13 @@ docker compose up --build
 ## Comunicação entre os microsserviços
 
 **Síncrona (HTTP):**
+
 - `ms-gestao → ms-ubs`: valida se a UBS existe e está ativa ao cadastrar/atualizar um funcionário (`RF37`, `RF39`).
 - `ms-saude → ms-ubs`: valida a UBS ao cadastrar um profissional (`RF44`, `RF39`).
 - `ms-agenda → ms-saude`: valida o profissional antes de abrir a agenda, pela rota **interna** `GET /internal/v1/profissionais/{id}` (`RF02`, `RF39`).
 
 **Assíncrona (RabbitMQ, exchange topic `ubs.events`):**
+
 - `ms-ubs` publica `ubs.criada` / `ubs.atualizada` → `ms-saude` consome e, se `ativa = false`, desativa os profissionais da UBS.
 - `ms-saude` publica `saude.profissional_desativado` (UBS inativada ou profissional desativado) → `ms-agenda` consome e cancela as agendas em andamento do profissional.
 - `ms-agenda` publica `agenda.aberta` e `agenda.cancelada` (também no cancelamento automático).
