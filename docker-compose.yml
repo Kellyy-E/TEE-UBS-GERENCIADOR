@@ -154,6 +154,34 @@ services:
       db-agenda:
         condition: service_healthy
 
+  # ==========================================
+  # API GATEWAY E FRONTEND WEB
+  # ==========================================
+  api-gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: ubs_api_gateway
+    ports:
+      - "8080:80"
+    depends_on:
+      - ms-gestao
+      - ms-ubs
+      - ms-saude
+      - ms-agenda
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+    container_name: ubs_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+
 volumes:
   pgdata_gestao:
   pgdata_ubs:

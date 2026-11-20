@@ -14,30 +14,40 @@ logger = logging.getLogger("ms-gestao")
 
 
 async def seed_admin_raiz() -> None:
-    """
-    Fase 1 - Início (Administrador e UBS):
-    O sistema é inicializado com um usuário raiz (Administrador) no serviço de Gestão.
-    """
-    admin_email = os.getenv("ADMIN_INITIAL_EMAIL", "admin@ufpi.edu.br")
+    """Cria/atualiza o administrador configurado sem depender de outro ADMIN existente."""
+    admin_email = os.getenv("ADMIN_INITIAL_EMAIL", "admin@ufpi.edu.br").strip().lower()
     admin_password = os.getenv("ADMIN_INITIAL_PASSWORD", "admin123")
 
     async with AsyncSessionLocal() as session:
         result = await session.execute(
-            select(ProfissionalGestao).where(ProfissionalGestao.role == RoleGestao.ADMIN)
+            select(ProfissionalGestao).where(ProfissionalGestao.email == admin_email)
         )
-        if not result.scalar_one_or_none():
+        admin = result.scalar_one_or_none()
+        if admin is None:
+            cpf_seed = "00000000000"
+            while True:
+                cpf_result = await session.execute(
+                    select(ProfissionalGestao.id).where(ProfissionalGestao.cpf == cpf_seed)
+                )
+                if cpf_result.scalar_one_or_none() is None:
+                    break
+                cpf_seed = str(int(cpf_seed) + 1).zfill(11)
             admin = ProfissionalGestao(
                 nome="Administrador Raiz do Sistema",
                 email=admin_email,
-                cpf="00000000000",
+                cpf=cpf_seed,
                 senha_hash=hash_password(admin_password),
                 role=RoleGestao.ADMIN,
                 ubs_id=None,
                 ativo=True,
             )
             session.add(admin)
-            await session.commit()
-            logger.info("Usuário raiz ADMIN inicializado com sucesso (%s).", admin_email)
+        else:
+            # Corrige apenas o perfil/vínculo; não sobrescreve senha ou bloqueio manual.
+            admin.role = RoleGestao.ADMIN
+            admin.ubs_id = None
+        await session.commit()
+        logger.info("Usuário raiz ADMIN garantido (%s).", admin_email)
 
 
 @asynccontextmanager
