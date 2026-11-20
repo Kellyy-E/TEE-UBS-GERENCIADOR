@@ -22,7 +22,7 @@ export const App: React.FC = () => {
   const [openCreateAgendaDirectly, setOpenCreateAgendaDirectly] = useState(false);
 
   const carregarDados = async () => {
-    // allSettled: perfis sem permissão em alguma listagem (ex.: profissional da saúde) não derrubam o login
+    // allSettled: falha em uma listagem não derruba o login
     const [ubs, funcs, profs, ags] = await Promise.allSettled([
       api.listUbs(), api.listFuncionarios(), api.listProfissionais(), api.listAgendas(),
     ]);
@@ -38,7 +38,7 @@ export const App: React.FC = () => {
     setSelectedUbsId(user.ubs_id ?? dados.ubs[0]?.id ?? '');
   };
 
-  if (!currentUser) return <LoginPage funcionarios={funcionarios} profissionaisSaude={profissionais} onLoginSuccess={handleLogin} />;
+  if (!currentUser) return <LoginPage onLoginSuccess={handleLogin} />;
   const ubsAtual = ubsList.find((u) => u.id === selectedUbsId) ?? ubsList[0];
 
   const handleCreateAgenda = async (nova: Omit<AgendaResponse, 'id' | 'created_at'> & { abrir_imediatamente: boolean }) => {
@@ -57,7 +57,7 @@ export const App: React.FC = () => {
     await api.reopenSlot(turnoId);
     const atualizadas = await api.listAgendas(); setAgendas(atualizadas);
   };
-  const handleCreateProfissional = async (novo: Omit<ProfissionalSaudeResponse, 'id' | 'created_at' | 'updated_at' | 'cadastrado_por_id'> & { senha: string }) => {
+  const handleCreateProfissional = async (novo: Omit<ProfissionalSaudeResponse, 'id' | 'created_at' | 'updated_at' | 'cadastrado_por_id'>) => {
     const criado = await api.createProfissional(novo); setProfissionais((prev) => [criado, ...prev]);
   };
   const handleUpdateProfissional = async (id: string, dados: Partial<ProfissionalSaudeResponse>) => {

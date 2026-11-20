@@ -20,28 +20,54 @@ Monorepo da arquitetura em microsserviços do Sistema de Gerenciamento de Atendi
 
 ---
 
-## Frontend, API Gateway e autenticação
+## Frontend, Proxy do Vite e Autenticação
 
-O frontend React consome as APIs por meio do API Gateway (Nginx). O navegador acessa o frontend em `http://localhost:3000` e as chamadas `/api/...` são encaminhadas ao gateway. O gateway também fica publicado em `http://localhost:8080`. O cliente HTTP centralizado envia `Authorization: Bearer <JWT>` após o login.
+O frontend React (Vite) roda localmente na porta `5173` (`http://localhost:5173`) e utiliza o **proxy nativo do Vite** (`frontend/vite.config.ts`) para encaminhar as chamadas `/api/v1/...` diretamente aos 4 microsserviços (`:8001` a `:8004`), sem necessidade de Nginx. O acesso ao sistema é restrito aos perfis da gestão (`ADMIN` e `FUNCIONARIO_UBS`) via `POST /api/v1/auth/login`, enviando `Authorization: Bearer <JWT>` nas requisições.
 
-## Como Executar com Docker Compose
+## Como Executar Localmente (PostgreSQL local + RabbitMQ em container)
 
-1. Suba toda a infraestrutura (4 bancos PostgreSQL isolados, RabbitMQ, os 4 microsserviços, API Gateway e frontend):
+### Pré-requisitos
+- **PostgreSQL** local rodando na porta `5432` com os 4 bancos criados (`db_gestao`, `db_ubs`, `db_saude`, `db_agenda`).
+- **Python 3.11+** e **Node.js 18+**.
+- **Docker** apenas para o broker **RabbitMQ**.
 
-```bash
-docker compose up --build
+### Configuração inicial (primeira vez)
+1. Crie o ambiente virtual Python e instale as dependências dos serviços:
+```powershell
+python -m venv .venv
+.\.venv\Scripts\pip install -r services/ms-gestao/requirements.txt -r services/ms-ubs/requirements.txt -r services/ms-saude/requirements.txt -r services/ms-agenda/requirements.txt
+```
+2. Copie o `.env.example` para `.env` em cada serviço (`services/ms-*/.env`) e ajuste a senha do PostgreSQL se necessário.
+3. Instale as dependências do frontend:
+```powershell
+cd frontend
+npm install
 ```
 
-- **Frontend:** `http://localhost:3000`
-- **API Gateway:** `http://localhost:8080`
-- **Login inicial:** `admin@ufpi.edu.br` / `admin123` (altere as credenciais em produção).
+### Subindo o sistema
+Execute o script auxiliar na raiz do projeto (sobe o container do RabbitMQ, os 4 microsserviços FastAPI e o frontend Vite):
 
-2. Acesse a documentação interativa (Swagger UI) de cada microsserviço diretamente:
-   - **Swagger `ms-gestao`:** `http://localhost:8001/docs`
-   - **Swagger `ms-ubs`:** `http://localhost:8002/docs`
-   - **Swagger `ms-saude`:** `http://localhost:8003/docs`
-   - **Swagger `ms-agenda`:** `http://localhost:8004/docs`
-   - **Painel RabbitMQ:** `http://localhost:15672` (`guest` / `guest`)
+```powershell
+.\start-dev.ps1
+```
+
+Ou suba manualmente:
+1. **RabbitMQ (único container):** `docker compose up -d`
+2. **Backend (um terminal por serviço):**
+   - `ms-gestao`: `uvicorn app.main:app --port 8001 --reload`
+   - `ms-ubs`: `uvicorn app.main:app --port 8002 --reload`
+   - `ms-saude`: `uvicorn app.main:app --port 8003 --reload`
+   - `ms-agenda`: `uvicorn app.main:app --port 8004 --reload`
+3. **Frontend:** `cd frontend && npm run dev`
+
+### Endereços locais
+- **Frontend:** `http://localhost:5173`
+- **Login inicial:** `admin@ufpi.edu.br` / `admin123` (altere as credenciais em produção).
+- **Swagger `ms-gestao`:** `http://localhost:8001/docs`
+- **Swagger `ms-ubs`:** `http://localhost:8002/docs`
+- **Swagger `ms-saude`:** `http://localhost:8003/docs`
+- **Swagger `ms-agenda`:** `http://localhost:8004/docs`
+- **Painel RabbitMQ:** `http://localhost:15672` (`guest` / `guest`)
 
 ---
 

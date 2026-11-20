@@ -23,7 +23,7 @@ const post = <T>(path: string, data: unknown) => request<T>(path, { method: 'POS
 const patch = <T>(path: string, data: unknown) => request<T>(path, { method: 'PATCH', body: JSON.stringify(data) });
 
 export const api = {
-  login: (tipo: 'GESTAO' | 'SAUDE', email: string, senha: string) => post<any>(tipo === 'GESTAO' ? '/api/v1/auth/login' : '/api/v1/saude/auth/login', { email, senha }),
+  login: (email: string, senha: string) => post<any>('/api/v1/auth/login', { email, senha }),
   listUbs: () => request<UBSResponse[]>('/api/v1/ubs?apenas_ativas=false'),
   createUbs: (data: unknown) => post<UBSResponse>('/api/v1/ubs', data),
   updateUbs: (id: string, data: unknown) => patch<UBSResponse>(`/api/v1/ubs/${id}`, data),

@@ -7,3 +7,4 @@ pydantic-settings>=2.5.0
 httpx>=0.27.2
 python-jose[cryptography]>=3.3.0
 aio-pika>=9.4.0
+python-dotenv>=1.0.1

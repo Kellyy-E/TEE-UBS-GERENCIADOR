@@ -28,7 +28,7 @@ interface ProfissionaisPageProps {
     novo: Omit<
       ProfissionalSaudeResponse,
       'id' | 'created_at' | 'updated_at' | 'cadastrado_por_id'
-    > & { senha: string }
+    >
   ) => void;
   onUpdateProfissional: (
     id: string,
@@ -62,9 +62,7 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
   const [editandoProf, setEditandoProf] =
     useState<ProfissionalSaudeResponse | null>(null);
   const [nome, setNome] = useState<string>('');
-  const [email, setEmail] = useState<string>('');
   const [cpf, setCpf] = useState<string>('');
-  const [senha, setSenha] = useState<string>('');
   const [registroConselho, setRegistroConselho] = useState<string>('');
   const [especialidade, setEspecialidade] =
     useState<EspecialidadeSaude>('MEDICINA');
@@ -99,9 +97,7 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
   const abrirModalNovo = () => {
     setEditandoProf(null);
     setNome('');
-    setEmail('');
     setCpf('');
-    setSenha('');
     setRegistroConselho('');
     setEspecialidade('MEDICINA');
     setAtivo(true);
@@ -111,7 +107,6 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
   const abrirModalEdicao = (prof: ProfissionalSaudeResponse) => {
     setEditandoProf(prof);
     setNome(prof.nome);
-    setEmail(prof.email);
     setCpf(prof.cpf);
     setRegistroConselho(prof.registro_conselho);
     setEspecialidade(prof.especialidade);
@@ -126,7 +121,6 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
     if (editandoProf) {
       onUpdateProfissional(editandoProf.id, {
         nome,
-        email,
         registro_conselho: registroConselho,
         especialidade,
         modulo,
@@ -136,9 +130,7 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
       onCreateProfissional({
         ubs_id: ubsAtual?.id || 'a1b2c3d4-0001-4000-8000-000000000001',
         nome,
-        email,
         cpf,
-        senha,
         registro_conselho: registroConselho,
         modulo,
         especialidade,
@@ -248,7 +240,7 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
                     : 'bg-red-100 text-red-800'
                 }`}
               >
-                {profDestaque.ativo ? 'Acesso Ativo' : 'Inativo'}
+                {profDestaque.ativo ? 'Ativo' : 'Inativo'}
               </span>
             </div>
 
@@ -279,15 +271,6 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
                   </p>
                   <p className="text-sm font-bold text-slate-900 mt-0.5">
                     {profDestaque.cpf}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    E-mail de Acesso Web (RF44 / RF45)
-                  </p>
-                  <p className="text-sm font-bold text-slate-900 mt-0.5 break-all">
-                    {profDestaque.email}
                   </p>
                 </div>
 
@@ -407,7 +390,7 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <th className="py-3.5 px-6">Nome / E-mail</th>
+                <th className="py-3.5 px-6">Nome / CPF</th>
                 <th className="py-3.5 px-4">Módulo APS</th>
                 <th className="py-3.5 px-4">Especialidade</th>
                 <th className="py-3.5 px-4">Registro Conselho</th>
@@ -428,7 +411,7 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
                   >
                     <td className="py-3.5 px-6">
                       <div className="font-bold text-slate-900">{p.nome}</div>
-                      <div className="text-xs text-slate-500">{p.email}</div>
+                      <div className="text-xs text-slate-500">{p.cpf}</div>
                     </td>
                     <td className="py-3.5 px-4">
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-[#004489]">
@@ -538,13 +521,6 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
                 </div>
               </div>
 
-              {!editandoProf && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Senha inicial (mínimo 6 caracteres)</label>
-                  <input type="password" minLength={6} required value={senha} onChange={(e) => setSenha(e.target.value)} className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg" />
-                </div>
-              )}
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -577,34 +553,6 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
                   />
                 </div>
               </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  E-mail Institucional (RF44 / RF45)
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="profissional@ubscentral.gov.br"
-                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
-                />
-              </div>
-
-              {!editandoProf && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Senha Inicial de Acesso Web (RF44)
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    defaultValue="123456"
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
-                  />
-                </div>
-              )}
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button

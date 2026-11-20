@@ -1,7 +1,7 @@
 // Tipagens espelhando exatamente os Schemas Pydantic dos 4 microsserviços atuais:
 // ms-ubs (:8002), ms-gestao (:8001), ms-saude (:8003) e ms-agenda (:8004)
 
-export type RoleGestao = 'ADMIN' | 'FUNCIONARIO_UBS' | 'PROFISSIONAL_SAUDE';
+export type RoleGestao = 'ADMIN' | 'FUNCIONARIO_UBS';
 
 export type ModuloAPS = 'ESF' | 'EMULTI';
 
@@ -96,7 +96,6 @@ export interface ProfissionalSaudeResponse {
   id: string;
   ubs_id: string;
   nome: string;
-  email: string;
   cpf: string;
   registro_conselho: string;
   modulo: ModuloAPS;
