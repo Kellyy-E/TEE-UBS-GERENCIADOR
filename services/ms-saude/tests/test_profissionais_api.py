@@ -14,13 +14,14 @@ INTERNAL = "/internal/v1/profissionais"
 MS_UBS = "http://ms-ubs.test"
 
 _cpf_seq = iter(range(10_000_000_000, 99_999_999_999))
+_reg_seq = iter(range(1, 1_000_000))
 
 
 def payload(**kw):
     base = {
         "nome": "Dr. João Souza",
         "cpf": str(next(_cpf_seq)),
-        "registro_conselho": "CRM-PI 1234",
+        "registro_conselho": f"CRM-PI {next(_reg_seq)}",
         "especialidade": "MEDICINA",
     }
     base.update(kw)
@@ -99,10 +100,13 @@ async def test_funcionario_nao_consegue_cadastrar_em_outra_ubs(client, func_a_he
     assert resp.json()["ubs_id"] == str(UBS_A)  # ubs_id do payload é ignorado para FUNCIONARIO_UBS
 
 
-async def test_admin_precisa_informar_ubs_id(client, admin_headers, ubs_ativa):
+async def test_admin_pode_cadastrar_profissional_sem_ubs(client, admin_headers, ubs_ativa, eventos):
     resp = await cadastrar(client, admin_headers)
-    assert resp.status_code == 400
-    assert "ubs_id" in resp.json()["detail"]
+    assert resp.status_code == 201
+    assert resp.json()["ubs_id"] is None
+    assert ubs_ativa.calls.call_count == 0  # sem UBS, não há o que validar no ms-ubs
+    assert eventos[0][0] == "saude.profissional_cadastrado"
+    assert eventos[0][1]["ubs_id"] is None
 
 
 async def test_admin_cadastra_informando_ubs_id(client, admin_headers, ubs_ativa):
@@ -131,6 +135,18 @@ async def test_cpf_duplicado_409(client, func_a_headers, ubs_ativa):
     assert (await cadastrar(client, func_a_headers, cpf="12345678901")).status_code == 201
     resp = await cadastrar(client, func_a_headers, cpf="12345678901")
     assert resp.status_code == 409
+
+
+async def test_registro_conselho_duplicado_409_sem_diferenciar_maiusculas_e_espacos(client, func_a_headers, ubs_ativa):
+    assert (await cadastrar(client, func_a_headers, registro_conselho="CRM-PI 777")).status_code == 201
+    resp = await cadastrar(client, func_a_headers, registro_conselho="  crm-pi 777 ")
+    assert resp.status_code == 409
+    assert "registro" in resp.json()["detail"]
+
+
+async def test_registro_conselho_e_unico_mesmo_entre_ubs_diferentes(client, func_a_headers, func_b_headers, ubs_ativa):
+    assert (await cadastrar(client, func_a_headers, registro_conselho="CRM-PI 888")).status_code == 201
+    assert (await cadastrar(client, func_b_headers, registro_conselho="CRM-PI 888")).status_code == 409
 
 
 @pytest.mark.parametrize("campo,valor", [("nome", "ab"), ("cpf", "123"), ("registro_conselho", "x"), ("especialidade", "FISIOTERAPIA")])
@@ -176,13 +192,20 @@ async def _popular(client, admin_headers):
     return ids
 
 
-async def test_funcionario_lista_somente_a_propria_ubs(client, admin_headers, func_a_headers, ubs_ativa):
+async def test_funcionario_consulta_todos_os_profissionais_e_pode_filtrar_por_ubs(client, admin_headers, func_a_headers, ubs_ativa):
     await _popular(client, admin_headers)
-    nomes = [p["nome"] for p in (await client.get(URL, headers=func_a_headers)).json()]
-    assert nomes == ["Ana Médica", "Beto Psicólogo"]
-    # filtro por outra UBS não vaza dados
-    nomes = [p["nome"] for p in (await client.get(URL, params={"ubs_id": str(UBS_B)}, headers=func_a_headers)).json()]
-    assert nomes == ["Ana Médica", "Beto Psicólogo"]
+    todos = [p["nome"] for p in (await client.get(URL, headers=func_a_headers)).json()]
+    assert todos == ["Ana Médica", "Beto Psicólogo", "Caio Nutri"]  # profissionais de outras UBS ficam visíveis p/ consulta
+    so_b = [p["nome"] for p in (await client.get(URL, params={"ubs_id": str(UBS_B)}, headers=func_a_headers)).json()]
+    assert so_b == ["Caio Nutri"]
+
+
+async def test_filtro_apenas_sem_ubs(client, admin_headers, ubs_ativa):
+    await _popular(client, admin_headers)
+    await cadastrar(client, admin_headers, nome="Dani Livre", especialidade="ENFERMAGEM")  # admin, sem UBS
+    sem_ubs = (await client.get(URL, params={"apenas_sem_ubs": "true"}, headers=admin_headers)).json()
+    assert [p["nome"] for p in sem_ubs] == ["Dani Livre"]
+    assert sem_ubs[0]["ubs_id"] is None
 
 
 async def test_admin_lista_tudo_e_filtra(client, admin_headers, ubs_ativa):
@@ -205,12 +228,11 @@ async def test_listagem_oculta_inativos_por_padrao(client, admin_headers, ubs_at
     assert "Ana Médica" in todos
 
 
-async def test_obter_profissional_isolamento_por_ubs(client, admin_headers, func_a_headers, ubs_ativa):
+async def test_obter_profissional_de_outra_ubs_e_permitido_para_consulta(client, admin_headers, func_a_headers, ubs_ativa):
     ids = await _popular(client, admin_headers)
     assert (await client.get(f"{URL}/{ids['Ana Médica']}", headers=func_a_headers)).status_code == 200
     r = await client.get(f"{URL}/{ids['Caio Nutri']}", headers=func_a_headers)
-    assert r.status_code == 403 and "RNF08" in r.json()["detail"]
-    assert (await client.get(f"{URL}/{ids['Caio Nutri']}", headers=admin_headers)).status_code == 200
+    assert r.status_code == 200 and r.json()["ubs_id"] == str(UBS_B)
 
 
 async def test_obter_profissional_inexistente_404(client, admin_headers):
@@ -285,3 +307,116 @@ async def test_patch_de_profissional_de_outra_ubs_403(client, admin_headers, fun
 async def test_patch_inexistente_404(client, admin_headers):
     r = await client.patch(f"{URL}/{uuid.uuid4()}", json={"nome": "Qualquer"}, headers=admin_headers)
     assert r.status_code == 404
+
+
+# ---------- POST /{id}/vincular ----------
+
+async def _profissional_sem_ubs(client, admin_headers, **kw):
+    r = await cadastrar(client, admin_headers, **kw)
+    assert r.status_code == 201 and r.json()["ubs_id"] is None
+    return r.json()
+
+
+async def test_funcionario_vincula_profissional_sem_ubs_a_propria_ubs(client, admin_headers, func_a_headers, ubs_ativa):
+    p = await _profissional_sem_ubs(client, admin_headers)
+    r = await client.post(f"{URL}/{p['id']}/vincular", headers=func_a_headers)
+    assert r.status_code == 200
+    assert r.json()["ubs_id"] == str(UBS_A)
+    assert (await client.get(f"{URL}/{p['id']}", headers=func_a_headers)).json()["ubs_id"] == str(UBS_A)
+
+
+async def test_funcionario_ignora_ubs_id_informado_ao_vincular(client, admin_headers, func_a_headers, ubs_ativa):
+    p = await _profissional_sem_ubs(client, admin_headers)
+    r = await client.post(f"{URL}/{p['id']}/vincular", params={"ubs_id": str(UBS_B)}, headers=func_a_headers)
+    assert r.json()["ubs_id"] == str(UBS_A)
+
+
+async def test_admin_vincula_informando_ubs_id(client, admin_headers, ubs_ativa):
+    p = await _profissional_sem_ubs(client, admin_headers)
+    r = await client.post(f"{URL}/{p['id']}/vincular", params={"ubs_id": str(UBS_B)}, headers=admin_headers)
+    assert r.status_code == 200 and r.json()["ubs_id"] == str(UBS_B)
+
+
+async def test_admin_sem_ubs_id_ao_vincular_400(client, admin_headers, ubs_ativa):
+    p = await _profissional_sem_ubs(client, admin_headers)
+    r = await client.post(f"{URL}/{p['id']}/vincular", headers=admin_headers)
+    assert r.status_code == 400 and "Informe a UBS" in r.json()["detail"]
+
+
+async def test_vincular_profissional_ja_vinculado_a_mesma_ubs_400(client, func_a_headers, ubs_ativa):
+    p = (await cadastrar(client, func_a_headers)).json()
+    r = await client.post(f"{URL}/{p['id']}/vincular", headers=func_a_headers)
+    assert r.status_code == 400 and "já está vinculado a esta UBS" in r.json()["detail"]
+
+
+async def test_profissional_de_outra_ubs_fica_bloqueado_para_vinculo_409(client, func_a_headers, func_b_headers, ubs_ativa):
+    p = (await cadastrar(client, func_a_headers)).json()
+    r = await client.post(f"{URL}/{p['id']}/vincular", headers=func_b_headers)
+    assert r.status_code == 409 and "bloqueado" in r.json()["detail"]
+    assert (await client.get(f"{URL}/{p['id']}", headers=func_a_headers)).json()["ubs_id"] == str(UBS_A)
+
+
+async def test_vincular_a_ubs_inativa_400_e_nao_altera(client, admin_headers, func_a_headers):
+    with respx.mock(assert_all_called=False) as r:
+        r.get(url__regex=rf"{MS_UBS}/api/v1/ubs/.+").mock(return_value=httpx.Response(200, json={"ativa": False}))
+        p = await _profissional_sem_ubs(client, admin_headers)
+        resp = await client.post(f"{URL}/{p['id']}/vincular", headers=func_a_headers)
+    assert resp.status_code == 400 and "inativa" in resp.json()["detail"]
+    assert (await client.get(f"{URL}/{p['id']}", headers=admin_headers)).json()["ubs_id"] is None
+
+
+async def test_vincular_com_ms_ubs_fora_do_ar_503(client, admin_headers, func_a_headers):
+    p = await _profissional_sem_ubs(client, admin_headers)
+    with respx.mock() as r:
+        r.get(url__regex=rf"{MS_UBS}/api/v1/ubs/.+").mock(side_effect=httpx.ConnectError("recusada"))
+        resp = await client.post(f"{URL}/{p['id']}/vincular", headers=func_a_headers)
+    assert resp.status_code == 503
+
+
+async def test_vincular_inexistente_404(client, func_a_headers):
+    assert (await client.post(f"{URL}/{uuid.uuid4()}/vincular", headers=func_a_headers)).status_code == 404
+
+
+async def test_vincular_exige_autenticacao(client):
+    assert (await client.post(f"{URL}/{uuid.uuid4()}/vincular")).status_code in (401, 403)
+
+
+# ---------- PATCH: regras novas ----------
+
+async def test_funcionario_nao_edita_profissional_sem_ubs_403(client, admin_headers, func_a_headers, ubs_ativa):
+    p = await _profissional_sem_ubs(client, admin_headers)
+    r = await client.patch(f"{URL}/{p['id']}", json={"nome": "Invasor"}, headers=func_a_headers)
+    assert r.status_code == 403
+
+
+async def test_admin_move_profissional_de_ubs_validando_a_nova_ubs(client, admin_headers, ubs_ativa):
+    p = await _profissional_sem_ubs(client, admin_headers)
+    r = await client.patch(f"{URL}/{p['id']}", json={"ubs_id": str(UBS_B)}, headers=admin_headers)
+    assert r.status_code == 200 and r.json()["ubs_id"] == str(UBS_B)
+    assert ubs_ativa.calls.call_count == 1
+
+
+async def test_funcionario_nao_consegue_trocar_ubs_do_profissional_via_patch(client, func_a_headers, ubs_ativa):
+    p = (await cadastrar(client, func_a_headers)).json()
+    r = await client.patch(f"{URL}/{p['id']}", json={"ubs_id": str(UBS_B), "nome": "Novo Nome"}, headers=func_a_headers)
+    assert r.status_code == 200
+    assert r.json()["ubs_id"] == str(UBS_A)  # ubs_id é ignorado para FUNCIONARIO_UBS
+    assert r.json()["nome"] == "Novo Nome"
+
+
+async def test_patch_registro_duplicado_409_e_proprio_registro_permitido(client, func_a_headers, ubs_ativa):
+    a = (await cadastrar(client, func_a_headers, registro_conselho="CRM-PI 111")).json()
+    b = (await cadastrar(client, func_a_headers, registro_conselho="CRM-PI 222")).json()
+    r = await client.patch(f"{URL}/{b['id']}", json={"registro_conselho": "crm-pi 111"}, headers=func_a_headers)
+    assert r.status_code == 409
+    ok = await client.patch(f"{URL}/{a['id']}", json={"registro_conselho": "CRM-PI 111", "nome": "Mesmo Registro"}, headers=func_a_headers)
+    assert ok.status_code == 200
+
+
+async def test_desativar_profissional_sem_ubs_publica_evento_com_ubs_nula(client, admin_headers, ubs_ativa, eventos):
+    p = await _profissional_sem_ubs(client, admin_headers)
+    eventos.clear()
+    r = await client.patch(f"{URL}/{p['id']}", json={"ativo": False}, headers=admin_headers)
+    assert r.status_code == 200
+    assert eventos[0][0] == "saude.profissional_desativado"
+    assert eventos[0][1]["ubs_id"] is None

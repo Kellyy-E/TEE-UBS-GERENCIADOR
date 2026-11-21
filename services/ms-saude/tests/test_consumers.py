@@ -9,11 +9,14 @@ from app.models.saude import EspecialidadeSaude, ModuloAPS, ProfissionalSaude
 from conftest import UBS_A, UBS_B
 
 
+_registros = iter(range(1, 1_000_000))
+
+
 async def criar_prof(ubs_id, nome, ativo=True, cpf=None):
     async with AsyncSessionLocal() as s:
         p = ProfissionalSaude(
             ubs_id=ubs_id, nome=nome, cpf=cpf or str(uuid.uuid4().int)[:11],
-            registro_conselho="CRM-PI 1", modulo=ModuloAPS.ESF,
+            registro_conselho=f"CRM-PI {next(_registros)}", modulo=ModuloAPS.ESF,
             especialidade=EspecialidadeSaude.MEDICINA, ativo=ativo,
             cadastrado_por_id=uuid.uuid4(),
         )

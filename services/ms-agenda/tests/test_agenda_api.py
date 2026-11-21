@@ -459,3 +459,15 @@ async def test_listagem_apenas_abertas_por_padrao(client, func_a_headers, saude)
 
     todas = {x["id"] for x in (await client.get(URL, params={"apenas_abertas": "false"})).json()}
     assert todas == {aberta["id"], rascunho["id"], cancelada["id"], parcial["id"]}
+
+
+@pytest.mark.parametrize("duracao", ["UNICA", "SEMANAL", "QUINZENAL", "MENSAL"])
+async def test_duracao_da_agenda_e_persistida(client, func_a_headers, saude, duracao):
+    resp = await criar(client, func_a_headers, duracao=duracao, duracao_agenda_minutos=45)
+    assert resp.status_code == 201
+    assert resp.json()["duracao"] == duracao
+    assert resp.json()["duracao_agenda_minutos"] == 45
+
+
+async def test_duracao_invalida_422(client, func_a_headers, saude):
+    assert (await criar(client, func_a_headers, duracao="ANUAL")).status_code == 422
