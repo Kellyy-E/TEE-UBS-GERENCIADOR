@@ -35,10 +35,13 @@ export const App: React.FC = () => {
   const handleLogin = async (user: User) => {
     const dados = await carregarDados();
     setCurrentUser(user);
+    setActiveTab('dashboard');
+    setOpenCreateAgendaDirectly(false);
     setSelectedUbsId(user.ubs_id ?? dados.ubs[0]?.id ?? '');
   };
 
   if (!currentUser) return <LoginPage onLoginSuccess={handleLogin} />;
+  const isAdmin = currentUser.role === 'ADMIN';
   const ubsAtual = ubsList.find((u) => u.id === selectedUbsId) ?? ubsList[0];
 
   const handleCreateAgenda = async (nova: Omit<AgendaResponse, 'id' | 'created_at'> & { abrir_imediatamente: boolean }) => {
@@ -78,13 +81,48 @@ export const App: React.FC = () => {
     if (!atualizada.ativa) { const atualizadas = await Promise.all([api.listProfissionais(), api.listAgendas()]); setProfissionais(atualizadas[0]); setAgendas(atualizadas[1]); }
   };
 
-  if (!ubsAtual) return <Layout activeTab="ubs" onChangeTab={setActiveTab} currentUser={currentUser} ubsList={ubsList} selectedUbsId={selectedUbsId} onSelectUbsId={setSelectedUbsId} onLogout={() => { authToken.clear(); setCurrentUser(null); }}><div className="p-6 space-y-4"><h2 className="text-xl font-semibold">Cadastre a primeira UBS</h2><p className="text-sm text-slate-600">É necessário cadastrar uma Unidade Básica de Saúde antes de criar funcionários, profissionais ou agendas.</p><UbsPage ubsList={ubsList} onCreateUbs={handleCreateUbs} onUpdateUbs={handleUpdateUbs} /></div></Layout>;
+  if (!ubsAtual) {
+    return (
+      <Layout
+        activeTab={isAdmin ? 'ubs' : 'dashboard'}
+        onChangeTab={setActiveTab}
+        currentUser={currentUser}
+        ubsList={ubsList}
+        selectedUbsId={selectedUbsId}
+        onSelectUbsId={setSelectedUbsId}
+        onLogout={() => { authToken.clear(); setCurrentUser(null); }}
+      >
+        {isAdmin ? (
+          <div className="p-6 space-y-4">
+            <h2 className="text-xl font-semibold">Cadastre a primeira UBS</h2>
+            <p className="text-sm text-slate-600">
+              É necessário cadastrar uma Unidade Básica de Saúde antes de criar funcionários, profissionais ou agendas.
+            </p>
+            <UbsPage ubsList={ubsList} onCreateUbs={handleCreateUbs} onUpdateUbs={handleUpdateUbs} />
+          </div>
+        ) : (
+          <div className="p-6 space-y-2 max-w-xl">
+            <h2 className="text-xl font-semibold text-slate-900">Nenhuma UBS vinculada</h2>
+            <p className="text-sm text-slate-600">
+              Sua conta ainda não possui uma Unidade Básica de Saúde ativa vinculada. Entre em contato com o Administrador do sistema.
+            </p>
+          </div>
+        )}
+      </Layout>
+    );
+  }
 
-  return <Layout activeTab={activeTab} onChangeTab={(tab) => { setOpenCreateAgendaDirectly(false); setActiveTab(tab); }} currentUser={currentUser} ubsList={ubsList} selectedUbsId={selectedUbsId} onSelectUbsId={setSelectedUbsId} onLogout={() => { authToken.clear(); setCurrentUser(null); }}>
-    {activeTab === 'dashboard' && <DashboardPage ubsAtual={ubsAtual} agendas={agendas} profissionais={profissionais} funcionarios={funcionarios} onNavigate={setActiveTab} onOpenNovaAgenda={() => { setOpenCreateAgendaDirectly(true); setActiveTab('agendas'); }} />}
-    {activeTab === 'agendas' && <AgendasPage ubsAtual={ubsAtual} agendas={agendas} profissionais={profissionais} openCreateInitially={openCreateAgendaDirectly} onClearInitialCreate={() => setOpenCreateAgendaDirectly(false)} onCreateAgenda={handleCreateAgenda} onAbrirAgenda={handleAbrirAgenda} onCancelarAgenda={handleCancelarAgenda} onReabrirVagaTurno={handleReabrirVagaTurno} />}
-    {activeTab === 'pessoas-profissionais' && <ProfissionaisPage ubsAtual={ubsAtual} profissionais={profissionais} agendas={agendas} onCreateProfissional={handleCreateProfissional} onUpdateProfissional={handleUpdateProfissional} onNavigateAgendas={() => setActiveTab('agendas')} />}
-    {activeTab === 'pessoas-funcionarios' && <FuncionariosPage ubsList={ubsList} funcionarios={funcionarios} onCreateFuncionario={handleCreateFuncionario} onUpdateFuncionario={handleUpdateFuncionario} />}
-    {activeTab === 'ubs' && <UbsPage ubsList={ubsList} onCreateUbs={handleCreateUbs} onUpdateUbs={handleUpdateUbs} />}
+  const effectiveTab: ActiveTab =
+    (isAdmin && activeTab === 'agendas') ||
+    (!isAdmin && (activeTab === 'ubs' || activeTab === 'pessoas-funcionarios'))
+      ? 'dashboard'
+      : activeTab;
+
+  return <Layout activeTab={effectiveTab} onChangeTab={(tab) => { setOpenCreateAgendaDirectly(false); setActiveTab(tab); }} currentUser={currentUser} ubsList={ubsList} selectedUbsId={selectedUbsId} onSelectUbsId={setSelectedUbsId} onLogout={() => { authToken.clear(); setCurrentUser(null); }}>
+    {effectiveTab === 'dashboard' && <DashboardPage ubsAtual={ubsAtual} agendas={agendas} profissionais={profissionais} funcionarios={funcionarios} isAdmin={isAdmin} onNavigate={setActiveTab} onOpenNovaAgenda={() => { setOpenCreateAgendaDirectly(true); setActiveTab('agendas'); }} />}
+    {!isAdmin && effectiveTab === 'agendas' && <AgendasPage ubsAtual={ubsAtual} agendas={agendas} profissionais={profissionais} openCreateInitially={openCreateAgendaDirectly} onClearInitialCreate={() => setOpenCreateAgendaDirectly(false)} onCreateAgenda={handleCreateAgenda} onAbrirAgenda={handleAbrirAgenda} onCancelarAgenda={handleCancelarAgenda} onReabrirVagaTurno={handleReabrirVagaTurno} />}
+    {effectiveTab === 'pessoas-profissionais' && <ProfissionaisPage ubsAtual={ubsAtual} profissionais={profissionais} agendas={agendas} isAdmin={isAdmin} onCreateProfissional={handleCreateProfissional} onUpdateProfissional={handleUpdateProfissional} onNavigateAgendas={() => setActiveTab('agendas')} />}
+    {isAdmin && effectiveTab === 'pessoas-funcionarios' && <FuncionariosPage ubsList={ubsList} funcionarios={funcionarios} onCreateFuncionario={handleCreateFuncionario} onUpdateFuncionario={handleUpdateFuncionario} />}
+    {isAdmin && effectiveTab === 'ubs' && <UbsPage ubsList={ubsList} onCreateUbs={handleCreateUbs} onUpdateUbs={handleUpdateUbs} />}
   </Layout>;
 };

@@ -166,7 +166,7 @@ async def criar_e_configurar_agenda(
         horario_inicio=payload.horario_inicio,
         horario_fim=payload.horario_fim,
         duracao_agenda_minutos=payload.duracao_agenda_minutos,
-        recorrencia=payload.recorrencia,
+        duracao=payload.duracao,
         quantidade_vagas=payload.quantidade_vagas,
         criado_por_funcionario_id=current_user.user_id,
         turnos=turnos_gerados,

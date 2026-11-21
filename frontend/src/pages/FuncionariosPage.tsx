@@ -82,7 +82,7 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
     e.preventDefault();
     if (role === 'FUNCIONARIO_UBS' && !ubsId) {
       alert(
-        'Violação RN01/RF39: Funcionário da UBS deve estar vinculado a uma UBS.'
+        'Selecione uma Unidade Básica de Saúde para vincular o funcionário.'
       );
       return;
     }
@@ -114,15 +114,11 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Pessoas • Funcionários da Gestão (UBS)
+            Funcionários da Gestão
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Delegação administrativa (Fase 2 — RF37) e gerenciamento de
-            privilégios e acessos (RF38) em{' '}
-            <code className="font-mono text-xs text-[#004489]">
-              /api/v1/gestao/funcionarios
-            </code>
-            .
+            Gerenciamento de funcionários, perfis e acessos administrativos das
+            unidades.
           </p>
         </div>
 
@@ -132,7 +128,7 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
           className="inline-flex items-center gap-2 bg-[#004489] hover:bg-[#003366] text-white font-semibold text-sm px-5 py-2.5 rounded-lg shadow-xs transition-colors"
         >
           <UserPlus className="w-4 h-4" />
-          <span>Cadastrar Funcionário (RF37)</span>
+          <span>Cadastrar Funcionário</span>
         </button>
       </div>
 
@@ -165,8 +161,8 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
           <h2 className="font-bold text-slate-900 text-base">
             Profissionais da Gestão Cadastrados
           </h2>
-          <span className="text-xs text-slate-400 font-mono">
-            ms-gestao (:8001)
+          <span className="text-xs font-semibold text-slate-500">
+            {funcionariosFiltrados.length} registro(s)
           </span>
         </div>
 
@@ -176,9 +172,9 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
               <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <th className="py-3.5 px-6">Nome / E-mail</th>
                 <th className="py-3.5 px-4">CPF</th>
-                <th className="py-3.5 px-4">Perfil (Role)</th>
-                <th className="py-3.5 px-4">UBS Vinculada (RN01)</th>
-                <th className="py-3.5 px-4">Acesso (RF38)</th>
+                <th className="py-3.5 px-4">Perfil</th>
+                <th className="py-3.5 px-4">UBS Vinculada</th>
+                <th className="py-3.5 px-4">Status de Acesso</th>
                 <th className="py-3.5 px-6 text-right">Ações</th>
               </tr>
             </thead>
@@ -203,12 +199,12 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
                         }`}
                       >
                         <Shield className="w-3 h-3" />
-                        {f.role}
+                        {f.role === 'ADMIN' ? 'Administrador' : 'Funcionário UBS'}
                       </span>
                     </td>
                     <td className="py-4 px-4 text-xs font-medium text-slate-700">
                       {f.role === 'ADMIN'
-                        ? 'Global (Raiz do Sistema)'
+                        ? 'Todas as Unidades'
                         : ubs
                           ? ubs.nome
                           : f.ubs_id}
@@ -233,7 +229,7 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
-                        <span>Privilégios (RF38)</span>
+                        <span>Editar Acesso</span>
                       </button>
                     </td>
                   </tr>
@@ -244,15 +240,15 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
         </div>
       </div>
 
-      {/* Modal de Cadastro / Edição de Privilégios (RF37 / RF38) */}
+      {/* Modal de Cadastro / Edição */}
       {modalAberto && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-white rounded-xl shadow-xl overflow-hidden border border-slate-200">
             <div className="bg-[#004489] text-white px-6 py-4 flex items-center justify-between">
               <h3 className="font-bold text-base">
                 {editandoFunc
-                  ? 'Gerenciar Privilégios e Acesso (RF38)'
-                  : 'Cadastrar Funcionário da UBS (RF37)'}
+                  ? 'Gerenciar Acesso do Funcionário'
+                  : 'Cadastrar Funcionário da UBS'}
               </h3>
               <button
                 type="button"
@@ -315,15 +311,15 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
               {editandoFunc && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Papel Administrativo (RF38)
+                    Perfil de Acesso
                   </label>
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as RoleGestao)}
                     className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
                   >
-                    <option value="FUNCIONARIO_UBS">FUNCIONARIO_UBS</option>
-                    <option value="ADMIN">ADMIN</option>
+                    <option value="FUNCIONARIO_UBS">Funcionário da UBS</option>
+                    <option value="ADMIN">Administrador</option>
                   </select>
                 </div>
               )}
@@ -331,7 +327,7 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
               {role === 'FUNCIONARIO_UBS' && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Unidade Básica de Saúde Vinculada (RN01 / RF39)
+                    Unidade Básica de Saúde Vinculada
                   </label>
                   <select
                     value={ubsId}
@@ -355,7 +351,7 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
                     onChange={(e) => setAtivo(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-300 text-[#004489]"
                   />
-                  <span>Acesso ao sistema habilitado (ativo = true)</span>
+                  <span>Acesso ao sistema habilitado</span>
                 </label>
               )}
 

@@ -98,15 +98,10 @@ export const UbsPage: React.FC<UbsPageProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Unidades Básicas de Saúde (Fase 1 — ms-ubs)
+            Unidades Básicas de Saúde
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Cadastro e gerenciamento estrutural das unidades (RF35, RF36, RN01)
-            em{' '}
-            <code className="font-mono text-xs text-[#004489]">
-              /api/v1/ubs
-            </code>
-            .
+            Cadastro e gerenciamento das Unidades Básicas de Saúde.
           </p>
         </div>
 
@@ -116,7 +111,7 @@ export const UbsPage: React.FC<UbsPageProps> = ({
           className="inline-flex items-center gap-2 bg-[#004489] hover:bg-[#003366] text-white font-semibold text-sm px-5 py-2.5 rounded-lg shadow-xs transition-colors"
         >
           <Plus className="w-4 h-4" />
-          <span>Cadastrar Nova UBS (RF35)</span>
+          <span>Cadastrar Nova UBS</span>
         </button>
       </div>
 
@@ -138,7 +133,7 @@ export const UbsPage: React.FC<UbsPageProps> = ({
                       {u.nome}
                     </h2>
                     <p className="text-xs font-mono text-slate-500">
-                      CNES: {u.cnes} • ID: {u.id.slice(0, 8)}...
+                      CNES: {u.cnes}
                     </p>
                   </div>
                 </div>
@@ -179,7 +174,7 @@ export const UbsPage: React.FC<UbsPageProps> = ({
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700"
               >
                 <Edit3 className="w-3.5 h-3.5" />
-                <span>Atualizar Dados (RF36)</span>
+                <span>Atualizar Dados</span>
               </button>
             </div>
           </div>
@@ -193,8 +188,8 @@ export const UbsPage: React.FC<UbsPageProps> = ({
             <div className="bg-[#004489] text-white px-6 py-4 flex items-center justify-between">
               <h3 className="font-bold text-base">
                 {editandoUbs
-                  ? 'Atualizar Dados da UBS (PATCH /api/v1/ubs/{id})'
-                  : 'Cadastrar Nova UBS (POST /api/v1/ubs)'}
+                  ? 'Atualizar Dados da UBS'
+                  : 'Cadastrar Nova UBS'}
               </h3>
               <button
                 type="button"
@@ -295,11 +290,7 @@ export const UbsPage: React.FC<UbsPageProps> = ({
                     onChange={(e) => setAtiva(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-300 text-[#004489]"
                   />
-                  <span>
-                    Unidade ativa (se desmarcada, publica{' '}
-                    <code className="font-mono text-xs">ubs.atualizada</code> no
-                    RabbitMQ)
-                  </span>
+                  <span>Unidade ativa</span>
                 </label>
               )}
 

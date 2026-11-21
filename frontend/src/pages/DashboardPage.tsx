@@ -21,6 +21,7 @@ interface DashboardPageProps {
   agendas: AgendaResponse[];
   profissionais: ProfissionalSaudeResponse[];
   funcionarios: ProfissionalGestaoResponse[];
+  isAdmin: boolean;
   onNavigate: (tab: ActiveTab) => void;
   onOpenNovaAgenda: () => void;
 }
@@ -30,6 +31,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   agendas,
   profissionais,
   funcionarios,
+  isAdmin,
   onNavigate,
   onOpenNovaAgenda,
 }) => {
@@ -71,14 +73,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenNovaAgenda}
-          className="inline-flex items-center gap-2 bg-[#004489] hover:bg-[#003366] text-white font-semibold text-sm px-5 py-2.5 rounded-lg shadow-xs transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Abrir Nova Agenda</span>
-        </button>
+        {!isAdmin && (
+          <button
+            type="button"
+            onClick={onOpenNovaAgenda}
+            className="inline-flex items-center gap-2 bg-[#004489] hover:bg-[#003366] text-white font-semibold text-sm px-5 py-2.5 rounded-lg shadow-xs transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Abrir Nova Agenda</span>
+          </button>
+        )}
       </div>
 
       {/* 3 Cards de Indicadores Superiores (Fiel ao layout de Dashboard.svg) */}
@@ -86,7 +90,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <div className="bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between shadow-2xs">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Agendas Ativas (ms-agenda)
+              Agendas Ativas
             </p>
             <p className="text-3xl font-bold text-slate-900 mt-2">
               {String(agendasAtivas.length).padStart(2, '0')}
@@ -103,7 +107,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <div className="bg-white rounded-xl border border-slate-200 p-5 flex items-center justify-between shadow-2xs">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Corpo Clínico Ativo (ms-saude)
+              Corpo Clínico Ativo
             </p>
             <p className="text-3xl font-bold text-slate-900 mt-2">
               {String(profissionaisDaUbs.length).padStart(2, '0')}
@@ -145,17 +149,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 Agendas e Turnos da Unidade
               </h2>
               <p className="text-xs text-slate-500">
-                Rota: <code className="font-mono">GET /api/v1/agendas</code>
+                Visão geral das agendas configuradas para a unidade
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('agendas')}
-              className="text-xs font-semibold text-[#004489] hover:underline flex items-center gap-1"
-            >
-              <span>Ver Tudo</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            {!isAdmin && (
+              <button
+                type="button"
+                onClick={() => onNavigate('agendas')}
+                className="text-xs font-semibold text-[#004489] hover:underline flex items-center gap-1"
+              >
+                <span>Ver Tudo</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           <div className="overflow-x-auto">
@@ -165,7 +171,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   <th className="py-3 px-5">Especialidade / Módulo</th>
                   <th className="py-3 px-4">Profissional</th>
                   <th className="py-3 px-4">Dias / Horário</th>
-                  <th className="py-3 px-4">Classificação (RF03)</th>
+                  <th className="py-3 px-4">Classificação</th>
                   <th className="py-3 px-5">Status</th>
                 </tr>
               </thead>
@@ -238,10 +244,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 Corpo Clínico da Unidade
               </h2>
               <p className="text-xs text-slate-500">
-                Rota:{' '}
-                <code className="font-mono">
-                  GET /api/v1/saude/profissionais
-                </code>
+                Profissionais ativos vinculados à UBS
               </p>
             </div>
 

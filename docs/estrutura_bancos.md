@@ -70,7 +70,7 @@ erDiagram
         TIME horario_inicio
         TIME horario_fim
         INTEGER duracao_agenda_minutos
-        ENUM recorrencia "UNICA | SEMANAL | QUINZENAL | MENSAL"
+        ENUM duracao "UNICA | SEMANAL | QUINZENAL | MENSAL"
         INTEGER quantidade_vagas
         UUID criado_por_funcionario_id "Auditoria RNF07"
         UUID cancelado_por_funcionario_id "Auditoria RNF07 (Nulo se automático)"

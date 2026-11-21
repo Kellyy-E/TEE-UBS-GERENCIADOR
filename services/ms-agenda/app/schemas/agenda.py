@@ -6,9 +6,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.agenda import (
     ClassificacaoAgenda,
+    DuracaoAgenda,
     EspecialidadeSaude,
     ModuloAPS,
-    RecorrenciaAgenda,
     StatusAgenda,
     StatusTurno,
 )
@@ -39,7 +39,7 @@ class AgendaCreate(BaseModel):
     horario_inicio: time
     horario_fim: time
     duracao_agenda_minutos: int = Field(default=30, ge=5, le=240)
-    recorrencia: RecorrenciaAgenda = RecorrenciaAgenda.SEMANAL
+    duracao: DuracaoAgenda = DuracaoAgenda.SEMANAL
     quantidade_vagas: int = Field(..., ge=1, le=200)
     abrir_imediatamente: bool = Field(
         default=True,
@@ -127,7 +127,7 @@ class AgendaResponse(BaseModel):
     horario_inicio: time
     horario_fim: time
     duracao_agenda_minutos: int
-    recorrencia: RecorrenciaAgenda
+    duracao: DuracaoAgenda
     quantidade_vagas: int
     criado_por_funcionario_id: UUID
     cancelado_por_funcionario_id: Optional[UUID]

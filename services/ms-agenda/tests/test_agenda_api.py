@@ -142,7 +142,7 @@ async def test_funcionario_abre_agenda_com_turnos_e_evento(client, func_a_header
     assert len(body["turnos"]) == 3
     assert {t["data_turno"] for t in body["turnos"]} == {"2026-12-07", "2026-12-09", "2026-12-11"}
     assert all(t["vagas_totais"] == 10 == t["vagas_disponiveis"] for t in body["turnos"])
-    assert body["recorrencia"] == "SEMANAL" and body["duracao_agenda_minutos"] == 30  # defaults
+    assert body["duracao"] == "SEMANAL" and body["duracao_agenda_minutos"] == 30  # defaults
 
     assert [e[0] for e in eventos] == ["agenda.aberta"]
     assert eventos[0][1]["total_turnos"] == 3

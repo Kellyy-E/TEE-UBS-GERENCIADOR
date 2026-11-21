@@ -26,7 +26,7 @@ export type StatusAgenda =
   | 'CANCELADA_TOTALMENTE'
   | 'ENCERRADA';
 
-export type RecorrenciaAgenda = 'UNICA' | 'SEMANAL' | 'QUINZENAL' | 'MENSAL';
+export type DuracaoAgenda = 'UNICA' | 'SEMANAL' | 'QUINZENAL' | 'MENSAL';
 
 export type StatusTurno = 'ATIVO' | 'CANCELADO';
 
@@ -134,7 +134,7 @@ export interface AgendaResponse {
   horario_inicio: string;
   horario_fim: string;
   duracao_agenda_minutos: number;
-  recorrencia: RecorrenciaAgenda;
+  duracao: DuracaoAgenda;
   quantidade_vagas: number;
   criado_por_funcionario_id: string;
   cancelado_por_funcionario_id?: string | null;

@@ -51,7 +51,7 @@ class StatusAgenda(str, enum.Enum):
     ENCERRADA = "ENCERRADA"
 
 
-class RecorrenciaAgenda(str, enum.Enum):
+class DuracaoAgenda(str, enum.Enum):
     UNICA = "UNICA"
     SEMANAL = "SEMANAL"
     QUINZENAL = "QUINZENAL"
@@ -110,10 +110,10 @@ class Agenda(Base):
     duracao_agenda_minutos: Mapped[int] = mapped_column(
         Integer, nullable=False, default=30, comment="RN02: Duração do atendimento/agenda em minutos"
     )
-    recorrencia: Mapped[RecorrenciaAgenda] = mapped_column(
-        Enum(RecorrenciaAgenda, name="recorrencia_agenda_enum"),
+    duracao: Mapped[DuracaoAgenda] = mapped_column(
+        Enum(DuracaoAgenda, name="duracao_agenda_enum"),
         nullable=False,
-        default=RecorrenciaAgenda.SEMANAL,
+        default=DuracaoAgenda.SEMANAL,
     )
     quantidade_vagas: Mapped[int] = mapped_column(
         Integer, nullable=False, comment="RN02 / RF02: Quantidade de vagas por turno"

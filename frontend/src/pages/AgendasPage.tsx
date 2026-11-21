@@ -13,12 +13,12 @@ import {
   AgendaResponse,
   ClassificacaoAgenda,
   DiaSemana,
+  DuracaoAgenda,
   EspecialidadeSaude,
   LABELS_CLASSIFICACAO,
   LABELS_ESPECIALIDADE,
   MAPA_MODULO_POR_ESPECIALIDADE,
   ProfissionalSaudeResponse,
-  RecorrenciaAgenda,
   UBSResponse,
 } from '../types/backend';
 
@@ -108,8 +108,8 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
   const [horarioInicio, setHorarioInicio] = useState<string>('08:00');
   const [horarioFim, setHorarioFim] = useState<string>('12:00');
   const [duracaoMinutos, setDuracaoMinutos] = useState<number>(30);
-  const [recorrencia, setRecorrencia] =
-    useState<RecorrenciaAgenda>('SEMANAL');
+  const [duracao, setDuracao] =
+    useState<DuracaoAgenda>('SEMANAL');
   const [quantidadeVagas, setQuantidadeVagas] = useState<number>(16);
   const [tipoCategoria, setTipoCategoria] = useState<'LIVRE' | 'ESPECIFICA'>(
     'LIVRE'
@@ -154,7 +154,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
       horario_inicio: horarioInicio,
       horario_fim: horarioFim,
       duracao_agenda_minutos: duracaoMinutos,
-      recorrencia,
+      duracao,
       quantidade_vagas: quantidadeVagas,
       criado_por_funcionario_id: 'f0000001-0000-4000-8000-000000000002',
       turnos: [
@@ -187,7 +187,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
     e.preventDefault();
     if (!agendaParaCancelar) return;
     if (justificativaCancelamento.trim().length < 5) {
-      alert('Informe uma justificativa com no mínimo 5 caracteres (RN10/RF04).');
+      alert('Informe uma justificativa com no mínimo 5 caracteres.');
       return;
     }
     if (!cancelamentoTotal && turnosSelecionadosCancelamento.length === 0) {
@@ -204,7 +204,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
       justificativaCancelamento.trim()
     );
     setAvisoPecBanner(
-      'ATENÇÃO (RF21 / RN10): Cancele também no sistema oficial do governo (PEC) todas as consultas agendadas nos turnos afetados por este cancelamento.'
+      'ATENÇÃO: Cancele também no sistema oficial do governo (PEC) todas as consultas agendadas nos turnos afetados por este cancelamento.'
     );
     setAgendaParaCancelar(null);
     setJustificativaCancelamento('');
@@ -226,11 +226,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
             </h1>
             <p className="text-sm text-slate-500 mt-1">
               Preencha os detalhes para disponibilizar horários no portal e
-              organizar os atendimentos da unidade (
-              <code className="font-mono text-xs text-[#004489]">
-                POST /api/v1/agendas
-              </code>
-              ).
+              organizar os atendimentos da unidade.
             </p>
           </div>
 
@@ -239,7 +235,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Profissional de Saúde (Fase 3 / RN02)
+                  Profissional de Saúde
                 </label>
                 <select
                   value={profissionalId}
@@ -257,7 +253,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Módulo APS (RF02)
+                  Módulo APS
                 </label>
                 <input
                   type="text"
@@ -354,16 +350,16 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
               </div>
             </div>
 
-            {/* Recorrência, Duração e Vagas por Dia */}
+            {/* Duração da Agenda, Duração da Consulta e Vagas por Dia */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Recorrência
+                  Duração da Agenda
                 </label>
                 <select
-                  value={recorrencia}
+                  value={duracao}
                   onChange={(e) =>
-                    setRecorrencia(e.target.value as RecorrenciaAgenda)
+                    setDuracao(e.target.value as DuracaoAgenda)
                   }
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004489]"
                 >
@@ -401,10 +397,10 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
               </div>
             </div>
 
-            {/* Categoria da Agenda (RF03: Livre vs Específica — Fiel ao protótipo) */}
+            {/* Categoria da Agenda */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-2">
-                Categoria da Agenda (Classificação Obrigatória — RF03)
+                Categoria da Agenda
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <button
@@ -473,7 +469,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
               {tipoCategoria === 'ESPECIFICA' && (
                 <div className="mt-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
                   <label className="block text-xs font-semibold text-slate-700 mb-2">
-                    Selecione o Grupo Específico (Seção 3.1 / RF03):
+                    Selecione o Grupo Específico:
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {(
@@ -502,7 +498,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
               )}
             </div>
 
-            {/* Abrir imediatamente (RF01) */}
+            {/* Abrir imediatamente */}
             <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
@@ -510,11 +506,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
                 onChange={(e) => setAbrirImediatamente(e.target.checked)}
                 className="w-4 h-4 rounded border-slate-300 text-[#004489] focus:ring-[#004489]"
               />
-              <span>
-                Abrir agenda imediatamente com status{' '}
-                <strong className="text-emerald-700">AGENDA_ABERTA</strong>{' '}
-                (RF01)
-              </span>
+              <span>Abrir agenda imediatamente para agendamentos</span>
             </label>
 
             {/* Botões de Ação */}
@@ -630,9 +622,6 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
               {agendasFiltradas.length} registro(s)
             </span>
           </div>
-          <span className="text-xs text-slate-400 font-mono">
-            ms-agenda (:8004)
-          </span>
         </div>
 
         <div className="overflow-x-auto">
@@ -641,7 +630,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
               <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <th className="py-3.5 px-6">Profissional</th>
                 <th className="py-3.5 px-4">Dias e Horário</th>
-                <th className="py-3.5 px-4">Público / Categoria (RF03)</th>
+                <th className="py-3.5 px-4">Público / Categoria</th>
                 <th className="py-3.5 px-4">Vagas / Turnos</th>
                 <th className="py-3.5 px-4">Status</th>
                 <th className="py-3.5 px-6 text-right">Ações</th>
@@ -750,7 +739,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
                           onClick={() => onAbrirAgenda(ag.id)}
                           className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
                         >
-                          Abrir (RF01)
+                          Abrir Agenda
                         </button>
                       )}
 
@@ -773,7 +762,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
                           }}
                           className="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold"
                         >
-                          Cancelar (RF04)
+                          Cancelar
                         </button>
                       )}
                     </td>
@@ -793,7 +782,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
           <div className="w-full max-w-lg bg-white rounded-xl shadow-xl overflow-hidden border border-slate-200">
             <div className="bg-[#004489] text-white px-6 py-4 flex items-center justify-between">
               <h3 className="font-bold text-base">
-                Justificativa de Cancelamento de Agenda (RF04 / RN10)
+                Justificativa de Cancelamento de Agenda
               </h3>
               <button
                 type="button"
@@ -808,13 +797,6 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
               onSubmit={handleConfirmarCancelamento}
               className="p-6 space-y-4"
             >
-              <p className="text-xs text-slate-500">
-                Rota:{' '}
-                <code className="font-mono text-[#004489]">
-                  POST /api/v1/agendas/{'{agenda_id}'}/cancelar
-                </code>
-              </p>
-
               {/* Tipo de Cancelamento: Total vs Parcial */}
               <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-lg">
                 <button
@@ -870,7 +852,8 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
                       />
                       <span>
                         Dia <strong>{t.data_turno}</strong> ({t.horario_inicio}{' '}
-                        - {t.horario_fim}) — {t.status}
+                        - {t.horario_fim}) —{' '}
+                        {t.status === 'ATIVO' ? 'Ativo' : 'Cancelado'}
                       </span>
                     </label>
                   ))}
@@ -879,7 +862,7 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Motivo / Justificativa Obrigatória (RN10)
+                  Motivo / Justificativa Obrigatória
                 </label>
                 <textarea
                   rows={4}
@@ -923,15 +906,8 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
             <div className="bg-[#004489] text-white px-6 py-4 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-base">
-                  Turnos de Atendimento e Reabertura Manual de Vagas (RN05 /
-                  RF19)
+                  Turnos de Atendimento e Reabertura de Vagas
                 </h3>
-                <p className="text-xs text-blue-100">
-                  Rota:{' '}
-                  <code className="font-mono">
-                    POST /api/v1/agendas/turnos/{'{turno_id}'}/reabrir-vaga
-                  </code>
-                </p>
               </div>
               <button
                 type="button"
@@ -965,7 +941,10 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
                             <strong>
                               {turno.vagas_disponiveis} / {turno.vagas_totais}
                             </strong>{' '}
-                            • Status: <strong>{turno.status}</strong>
+                            • Status:{' '}
+                            <strong>
+                              {turno.status === 'ATIVO' ? 'Ativo' : 'Cancelado'}
+                            </strong>
                             {turno.motivo_cancelamento
                               ? ` (${turno.motivo_cancelamento})`
                               : ''}
@@ -979,14 +958,14 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
                         onClick={() => {
                           onReabrirVagaTurno(agendaTurnosModal.id, turno.id);
                           setAvisoPecBanner(
-                            'ATENÇÃO (RF20 / RN09): Vaga reaberta manualmente! Certifique-se de cancelar também no PEC a consulta anteriormente agendada para esta vaga.'
+                            'ATENÇÃO: Vaga reaberta manualmente! Certifique-se de cancelar também no PEC a consulta anteriormente agendada para esta vaga.'
                           );
                           setAgendaTurnosModal(null);
                         }}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#004489] hover:bg-[#003366] disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-semibold transition-colors"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Reabrir +1 Vaga (RF19)</span>
+                        <span>Reabrir +1 Vaga</span>
                       </button>
                     </div>
                   );
