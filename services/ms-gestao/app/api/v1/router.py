@@ -235,6 +235,19 @@ async def gerenciar_privilegios_e_acesso_funcionario(
             detail="Violação RN01/RF39: Funcionário da UBS deve possuir vínculo obrigatório a uma UBS existente.",
         )
 
+    if dados.get("email"):
+        email_em_uso = await db.execute(
+            select(ProfissionalGestao.id).where(
+                ProfissionalGestao.email == dados["email"],
+                ProfissionalGestao.id != funcionario_id,
+            )
+        )
+        if email_em_uso.scalar_one_or_none():
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Já existe um profissional de gestão com este e-mail.",
+            )
+
     if "ubs_id" in dados and dados["ubs_id"] is not None:
         await validar_ubs_existente(dados["ubs_id"])
 

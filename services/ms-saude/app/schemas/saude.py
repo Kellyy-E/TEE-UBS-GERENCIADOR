@@ -34,7 +34,7 @@ class ProfissionalSaudeCreate(BaseModel):
     )
     ubs_id: Optional[UUID] = Field(
         default=None,
-        description="Opcional para Funcionário da UBS (usa o vínculo do próprio token). Obrigatório se criado por ADMIN.",
+        description="Para Funcionário da UBS usa automaticamente o vínculo do token. Para ADMIN é opcional (pode cadastrar sem UBS).",
     )
 
     @model_validator(mode="after")
@@ -52,6 +52,7 @@ class ProfissionalSaudeUpdate(BaseModel):
     nome: Optional[str] = None
     registro_conselho: Optional[str] = None
     especialidade: Optional[EspecialidadeSaude] = None
+    ubs_id: Optional[UUID] = None
     ativo: Optional[bool] = None
 
 
@@ -59,7 +60,7 @@ class ProfissionalSaudeResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    ubs_id: UUID
+    ubs_id: Optional[UUID] = None
     nome: str
     cpf: str
     registro_conselho: str

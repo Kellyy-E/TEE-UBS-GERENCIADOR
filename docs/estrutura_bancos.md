@@ -43,10 +43,10 @@ erDiagram
     %% BANCO 3: db_saude
     PROFISSIONAIS_SAUDE {
         UUID id PK
-        UUID ubs_id "Ref Lógica -> UNIDADES_SAUDE.id (RN01/RNF08)"
+        UUID ubs_id "Ref Lógica -> UNIDADES_SAUDE.id (Opcional até vínculo)"
         VARCHAR(150) nome
         VARCHAR(14) cpf UK
-        VARCHAR(40) registro_conselho "CRM, COREN, CRO, CRP, CRN"
+        VARCHAR(40) registro_conselho UK "CRM, COREN, CRO, CRP, CRN"
         ENUM modulo "ESF | EMULTI (Seção 3.1)"
         ENUM especialidade "MEDICINA | ENFERMAGEM | ODONTOLOGIA | PSICOLOGIA | NUTRICAO"
         BOOLEAN ativo
@@ -70,7 +70,7 @@ erDiagram
         TIME horario_inicio
         TIME horario_fim
         INTEGER duracao_agenda_minutos
-        ENUM recorrencia "UNICA | SEMANAL | QUINZENAL | MENSAL"
+        ENUM duracao "UNICA | SEMANAL | QUINZENAL | MENSAL"
         INTEGER quantidade_vagas
         UUID criado_por_funcionario_id "Auditoria RNF07"
         UUID cancelado_por_funcionario_id "Auditoria RNF07 (Nulo se automático)"

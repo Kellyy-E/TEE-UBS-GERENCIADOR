@@ -6,7 +6,7 @@ from sqlalchemy.orm import DeclarativeBase
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "postgresql+asyncpg://postgres:postgres@localhost:5435/db_saude",
+    "postgresql+asyncpg://postgres:postgres@localhost:5432/db_saude",
 )
 
 engine = create_async_engine(DATABASE_URL, echo=False, future=True)

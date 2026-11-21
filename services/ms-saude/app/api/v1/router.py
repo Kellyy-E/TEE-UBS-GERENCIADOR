@@ -4,7 +4,7 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.messaging import publish_event
@@ -77,38 +77,50 @@ async def cadastrar_profissional_saude(
     current_user: CurrentUser = Depends(require_funcionario_ubs),
 ):
     """
-    Fase 3 (Estruturação Médica - RF44, RN01, RF39): Os funcionários da gestão iniciam o cadastro
-    dos Profissionais da Saúde vinculados à sua UBS e à sua especialidade/módulo.
+    Cadastro de Profissional da Saúde.
+    - FUNCIONARIO_UBS: vincula automaticamente à própria UBS.
+    - ADMIN: pode cadastrar com ubs_id informado ou sem UBS (disponível para posterior vínculo).
+    Garante unicidade de CPF e registro de conselho (CRM/COREN/CRO/CRP/CRN).
     """
     target_ubs_id = (
         current_user.ubs_id
         if current_user.role == RoleGestao.FUNCIONARIO_UBS
         else payload.ubs_id
     )
-    if not target_ubs_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="O identificador da UBS (ubs_id) é obrigatório (RN01 / RF39).",
-        )
 
-    await validar_ubs_ativa(target_ubs_id)
+    if target_ubs_id is not None:
+        await validar_ubs_ativa(target_ubs_id)
 
-    dup = await db.execute(
-        select(ProfissionalSaude).where(ProfissionalSaude.cpf == payload.cpf)
+    cpf_limpo = payload.cpf.strip()
+    registro_limpo = payload.registro_conselho.strip()
+
+    dup_cpf = await db.execute(
+        select(ProfissionalSaude).where(ProfissionalSaude.cpf == cpf_limpo)
     )
-    if dup.scalar_one_or_none():
+    if dup_cpf.scalar_one_or_none():
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Já existe um profissional de saúde cadastrado com este CPF.",
+        )
+
+    dup_reg = await db.execute(
+        select(ProfissionalSaude).where(
+            func.lower(ProfissionalSaude.registro_conselho) == registro_limpo.lower()
+        )
+    )
+    if dup_reg.scalar_one_or_none():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Já existe um profissional de saúde cadastrado com este registro no conselho (CRM/COREN/CRO/CRP/CRN).",
         )
 
     modulo_aps = MAPA_MODULO_POR_ESPECIALIDADE[payload.especialidade]
 
     profissional = ProfissionalSaude(
         ubs_id=target_ubs_id,
-        nome=payload.nome,
-        cpf=payload.cpf,
-        registro_conselho=payload.registro_conselho,
+        nome=payload.nome.strip(),
+        cpf=cpf_limpo,
+        registro_conselho=registro_limpo,
         modulo=modulo_aps,
         especialidade=payload.especialidade,
         ativo=True,
@@ -122,7 +134,7 @@ async def cadastrar_profissional_saude(
         "saude.profissional_cadastrado",
         {
             "profissional_id": str(profissional.id),
-            "ubs_id": str(profissional.ubs_id),
+            "ubs_id": str(profissional.ubs_id) if profissional.ubs_id else None,
             "modulo": profissional.modulo.value,
             "especialidade": profissional.especialidade.value,
             "cadastrado_por": str(current_user.user_id),
@@ -134,17 +146,21 @@ async def cadastrar_profissional_saude(
 @router.get("/profissionais", response_model=List[ProfissionalSaudeResponse])
 async def listar_profissionais_saude(
     ubs_id: Optional[UUID] = None,
+    apenas_sem_ubs: bool = False,
     modulo: Optional[ModuloAPS] = None,
     especialidade: Optional[EspecialidadeSaude] = None,
     apenas_ativos: bool = True,
     db: AsyncSession = Depends(get_db),
     current_user: CurrentUser = Depends(require_funcionario_ubs),
 ):
+    """
+    Lista todos os profissionais da saúde cadastrados para pesquisa pela gestão e pelo admin.
+    Profissionais vinculados a outra UBS ficam visíveis para consulta, mas bloqueados para vínculo.
+    """
     stmt = select(ProfissionalSaude)
 
-    # Isolamento RNF08 por unidade de saúde
-    if current_user.role == RoleGestao.FUNCIONARIO_UBS:
-        stmt = stmt.where(ProfissionalSaude.ubs_id == current_user.ubs_id)
+    if apenas_sem_ubs:
+        stmt = stmt.where(ProfissionalSaude.ubs_id.is_(None))
     elif ubs_id:
         stmt = stmt.where(ProfissionalSaude.ubs_id == ubs_id)
 
@@ -165,15 +181,48 @@ async def obter_profissional_saude(
     db: AsyncSession = Depends(get_db),
     current_user: CurrentUser = Depends(require_funcionario_ubs),
 ):
+    return await _buscar_profissional(db, profissional_id)
+
+
+@router.post("/profissionais/{profissional_id}/vincular", response_model=ProfissionalSaudeResponse)
+async def vincular_profissional_a_ubs(
+    profissional_id: UUID,
+    ubs_id: Optional[UUID] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(require_funcionario_ubs),
+):
+    """
+    Permite vincular um profissional da saúde sem UBS à UBS do funcionário da gestão (ou à ubs_id informada pelo ADMIN).
+    Se o profissional já estiver vinculado a outra UBS, retorna 409 Conflict (bloqueado).
+    """
     profissional = await _buscar_profissional(db, profissional_id)
-    if (
-        current_user.role == RoleGestao.FUNCIONARIO_UBS
-        and profissional.ubs_id != current_user.ubs_id
-    ):
+
+    target_ubs_id = (
+        current_user.ubs_id
+        if current_user.role == RoleGestao.FUNCIONARIO_UBS
+        else ubs_id
+    )
+    if not target_ubs_id:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Violação de isolamento (RNF08): Profissional pertence a outra UBS.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Informe a UBS para realizar o vínculo.",
         )
+
+    if profissional.ubs_id is not None:
+        if profissional.ubs_id == target_ubs_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Este profissional já está vinculado a esta UBS.",
+            )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Profissional bloqueado: já está vinculado a outra UBS.",
+        )
+
+    await validar_ubs_ativa(target_ubs_id)
+    profissional.ubs_id = target_ubs_id
+    await db.commit()
+    await db.refresh(profissional)
     return profissional
 
 
@@ -204,11 +253,32 @@ async def atualizar_profissional_saude(
     ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Violação de isolamento (RNF08): Profissional pertence a outra UBS.",
+            detail="Profissional não está vinculado à sua UBS.",
         )
 
     estava_ativo = profissional.ativo
     dados = payload.model_dump(exclude_unset=True)
+
+    if "ubs_id" in dados:
+        if current_user.role != RoleGestao.ADMIN:
+            dados.pop("ubs_id")
+        elif dados["ubs_id"] is not None:
+            await validar_ubs_ativa(dados["ubs_id"])
+
+    if "registro_conselho" in dados and dados["registro_conselho"] is not None:
+        reg_limpo = dados["registro_conselho"].strip()
+        dup_reg = await db.execute(
+            select(ProfissionalSaude).where(
+                func.lower(ProfissionalSaude.registro_conselho) == reg_limpo.lower(),
+                ProfissionalSaude.id != profissional.id,
+            )
+        )
+        if dup_reg.scalar_one_or_none():
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Já existe outro profissional cadastrado com este registro no conselho.",
+            )
+        dados["registro_conselho"] = reg_limpo
 
     if "especialidade" in dados and dados["especialidade"] is not None:
         profissional.modulo = MAPA_MODULO_POR_ESPECIALIDADE[dados["especialidade"]]
@@ -224,7 +294,7 @@ async def atualizar_profissional_saude(
             "saude.profissional_desativado",
             {
                 "profissional_id": str(profissional.id),
-                "ubs_id": str(profissional.ubs_id),
+                "ubs_id": str(profissional.ubs_id) if profissional.ubs_id else None,
                 "motivo": "Profissional desativado pela gestão",
             },
         )
