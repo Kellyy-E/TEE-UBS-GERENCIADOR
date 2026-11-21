@@ -9,7 +9,94 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { ConfirmModal } from '../components/ConfirmModal';
 import { UBSResponse } from '../types/backend';
+
+const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
+type DiaUbs = (typeof DIAS_SEMANA)[number];
+const DIAS_PADRAO: DiaUbs[] = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'];
+
+const normalizarDia = (texto: string): DiaUbs | null => {
+  const limpo = texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .slice(0, 3);
+  const mapa: Record<string, DiaUbs> = {
+    dom: 'Dom',
+    seg: 'Seg',
+    ter: 'Ter',
+    qua: 'Qua',
+    qui: 'Qui',
+    sex: 'Sex',
+    sab: 'Sáb',
+  };
+  return mapa[limpo] ?? null;
+};
+
+const formatarDias = (dias: DiaUbs[]): string => {
+  const ordenados = DIAS_SEMANA.filter((d) => dias.includes(d));
+  if (ordenados.length === 0) return '';
+  if (ordenados.length >= 3) {
+    const indices = ordenados.map((d) => DIAS_SEMANA.indexOf(d));
+    const consecutivo = indices.every(
+      (idx, i) => i === 0 || idx === indices[i - 1] + 1
+    );
+    if (consecutivo) {
+      return `${ordenados[0]}-${ordenados[ordenados.length - 1]}`;
+    }
+  }
+  return ordenados.join(', ');
+};
+
+const formatarHorarioFuncionamento = (
+  dias: DiaUbs[],
+  abertura: string,
+  fechamento: string
+): string => `${formatarDias(dias)} • ${abertura} às ${fechamento}`;
+
+const parseHorarioFuncionamento = (
+  texto: string
+): { dias: DiaUbs[]; abertura: string; fechamento: string } => {
+  const horas = texto.match(/\d{2}:\d{2}/g);
+  const abertura = horas?.[0] ?? '07:00';
+  const fechamento = horas?.[1] ?? '17:00';
+
+  const intervalo = texto.match(
+    /(dom|seg|ter|qua|qui|sex|s[aá]b)\s*(?:-|a|às)\s*(dom|seg|ter|qua|qui|sex|s[aá]b)/i
+  );
+  if (intervalo) {
+    const ini = normalizarDia(intervalo[1]);
+    const fim = normalizarDia(intervalo[2]);
+    if (ini && fim) {
+      const iIni = DIAS_SEMANA.indexOf(ini);
+      const iFim = DIAS_SEMANA.indexOf(fim);
+      if (iIni <= iFim) {
+        return {
+          dias: DIAS_SEMANA.slice(iIni, iFim + 1) as DiaUbs[],
+          abertura,
+          fechamento,
+        };
+      }
+    }
+  }
+
+  const encontrados = texto.match(/(dom|seg|ter|qua|qui|sex|s[aá]b)/gi);
+  if (encontrados && encontrados.length > 0) {
+    const unicos = Array.from(
+      new Set(
+        encontrados
+          .map((d) => normalizarDia(d))
+          .filter((d): d is DiaUbs => d !== null)
+      )
+    );
+    if (unicos.length > 0) {
+      return { dias: unicos, abertura, fechamento };
+    }
+  }
+
+  return { dias: [...DIAS_PADRAO], abertura, fechamento };
+};
 
 interface UbsPageProps {
   ubsList: UBSResponse[];
@@ -34,10 +121,25 @@ export const UbsPage: React.FC<UbsPageProps> = ({
   const [cidade, setCidade] = useState<string>('Picos');
   const [uf, setUf] = useState<string>('PI');
   const [telefone, setTelefone] = useState<string>('');
-  const [horarioFuncionamento, setHorarioFuncionamento] = useState<string>(
-    'Seg-Sex 07:00 às 17:00'
-  );
+  const [diasFuncionamento, setDiasFuncionamento] = useState<DiaUbs[]>([
+    ...DIAS_PADRAO,
+  ]);
+  const [horarioAbertura, setHorarioAbertura] = useState<string>('07:00');
+  const [horarioFechamento, setHorarioFechamento] = useState<string>('17:00');
   const [ativa, setAtiva] = useState<boolean>(true);
+  const [confirmacao, setConfirmacao] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    variant: 'primary' | 'danger' | 'success';
+    onConfirm: () => void;
+  } | null>(null);
+
+  const toggleDia = (dia: DiaUbs) => {
+    setDiasFuncionamento((prev) =>
+      prev.includes(dia) ? prev.filter((d) => d !== dia) : [...prev, dia]
+    );
+  };
 
   const abrirModalNova = () => {
     setEditandoUbs(null);
@@ -48,12 +150,15 @@ export const UbsPage: React.FC<UbsPageProps> = ({
     setCidade('Picos');
     setUf('PI');
     setTelefone('');
-    setHorarioFuncionamento('Seg-Sex 07:00 às 17:00');
+    setDiasFuncionamento([...DIAS_PADRAO]);
+    setHorarioAbertura('07:00');
+    setHorarioFechamento('17:00');
     setAtiva(true);
     setModalAberto(true);
   };
 
   const abrirModalEdicao = (u: UBSResponse) => {
+    const parsed = parseHorarioFuncionamento(u.horario_funcionamento);
     setEditandoUbs(u);
     setCnes(u.cnes);
     setNome(u.nome);
@@ -62,35 +167,81 @@ export const UbsPage: React.FC<UbsPageProps> = ({
     setCidade(u.cidade);
     setUf(u.uf);
     setTelefone(u.telefone || '');
-    setHorarioFuncionamento(u.horario_funcionamento);
+    setDiasFuncionamento(parsed.dias);
+    setHorarioAbertura(parsed.abertura);
+    setHorarioFechamento(parsed.fechamento);
     setAtiva(u.ativa);
     setModalAberto(true);
   };
 
   const handleSalvar = (e: React.FormEvent) => {
     e.preventDefault();
-    if (editandoUbs) {
-      onUpdateUbs(editandoUbs.id, {
-        nome,
-        endereco,
-        bairro,
-        telefone,
-        horario_funcionamento: horarioFuncionamento,
-        ativa,
-      });
-    } else {
-      onCreateUbs({
-        cnes,
-        nome,
-        endereco,
-        bairro,
-        cidade,
-        uf,
-        telefone,
-        horario_funcionamento: horarioFuncionamento,
-      });
+    if (diasFuncionamento.length === 0) {
+      alert('Selecione pelo menos um dia da semana de funcionamento.');
+      return;
     }
-    setModalAberto(false);
+    if (horarioFechamento <= horarioAbertura) {
+      alert('O horário de fechamento deve ser posterior ao horário de abertura.');
+      return;
+    }
+
+    const horarioFormatado = formatarHorarioFuncionamento(
+      diasFuncionamento,
+      horarioAbertura,
+      horarioFechamento
+    );
+
+    const executarSalvamento = () => {
+      if (editandoUbs) {
+        onUpdateUbs(editandoUbs.id, {
+          nome,
+          endereco,
+          bairro,
+          telefone,
+          horario_funcionamento: horarioFormatado,
+          ativa,
+        });
+      } else {
+        onCreateUbs({
+          cnes,
+          nome,
+          endereco,
+          bairro,
+          cidade,
+          uf,
+          telefone,
+          horario_funcionamento: horarioFormatado,
+        });
+      }
+      setConfirmacao(null);
+      setModalAberto(false);
+    };
+
+    if (!editandoUbs) {
+      setConfirmacao({
+        title: 'Confirmar cadastro de UBS',
+        message: `Deseja realmente cadastrar a unidade "${nome}" (CNES ${cnes})?`,
+        confirmLabel: 'Sim, cadastrar UBS',
+        variant: 'primary',
+        onConfirm: executarSalvamento,
+      });
+      return;
+    }
+
+    if (ativa !== editandoUbs.ativa) {
+      setConfirmacao({
+        title: ativa ? 'Confirmar ativação da UBS' : 'Confirmar desativação da UBS',
+        message: ativa
+          ? `Deseja realmente reativar a unidade "${nome}"?`
+          : `Deseja realmente desativar a unidade "${nome}"? Os profissionais e agendas vinculados a ela poderão ser afetados.`,
+        confirmLabel: ativa ? 'Sim, ativar UBS' : 'Sim, desativar UBS',
+        variant: ativa ? 'success' : 'danger',
+        onConfirm: executarSalvamento,
+      });
+      return;
+    }
+
+    executarSalvamento();
   };
 
   return (
@@ -244,7 +395,7 @@ export const UbsPage: React.FC<UbsPageProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Bairro
@@ -265,21 +416,77 @@ export const UbsPage: React.FC<UbsPageProps> = ({
                     type="text"
                     value={telefone}
                     onChange={(e) => setTelefone(e.target.value)}
+                    placeholder="(89) 3422-0000"
                     className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
                   />
                 </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Horário
+                  <label className="block text-xs font-semibold text-slate-700 mb-2">
+                    Dias de Funcionamento
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={horarioFuncionamento}
-                    onChange={(e) => setHorarioFuncionamento(e.target.value)}
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
-                  />
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {DIAS_SEMANA.map((dia) => {
+                      const selecionado = diasFuncionamento.includes(dia);
+                      return (
+                        <button
+                          key={dia}
+                          type="button"
+                          onClick={() => toggleDia(dia)}
+                          className={`py-2 rounded-lg text-xs font-bold border transition-all ${
+                            selecionado
+                              ? 'bg-[#004489] text-white border-[#004489] shadow-2xs'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {dia}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Horário de Abertura
+                    </label>
+                    <input
+                      type="time"
+                      required
+                      value={horarioAbertura}
+                      onChange={(e) => setHorarioAbertura(e.target.value)}
+                      className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004489]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Horário de Fechamento
+                    </label>
+                    <input
+                      type="time"
+                      required
+                      value={horarioFechamento}
+                      onChange={(e) => setHorarioFechamento(e.target.value)}
+                      className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004489]"
+                    />
+                  </div>
+                </div>
+
+                {diasFuncionamento.length > 0 && (
+                  <p className="text-xs text-slate-500">
+                    Resumo:{' '}
+                    <span className="font-semibold text-[#004489]">
+                      {formatarHorarioFuncionamento(
+                        diasFuncionamento,
+                        horarioAbertura,
+                        horarioFechamento
+                      )}
+                    </span>
+                  </p>
+                )}
               </div>
 
               {editandoUbs && (
@@ -313,6 +520,16 @@ export const UbsPage: React.FC<UbsPageProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={!!confirmacao}
+        title={confirmacao?.title ?? ''}
+        message={confirmacao?.message ?? ''}
+        confirmLabel={confirmacao?.confirmLabel}
+        variant={confirmacao?.variant}
+        onConfirm={() => confirmacao?.onConfirm()}
+        onCancel={() => setConfirmacao(null)}
+      />
     </div>
   );
 };

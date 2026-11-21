@@ -9,6 +9,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { ConfirmModal } from '../components/ConfirmModal';
 import {
   AgendaResponse,
   ClassificacaoAgenda,
@@ -91,6 +92,13 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
   const [agendaTurnosModal, setAgendaTurnosModal] =
     useState<AgendaResponse | null>(null);
   const [avisoPecBanner, setAvisoPecBanner] = useState<string | null>(null);
+  const [confirmacao, setConfirmacao] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    variant: 'primary' | 'danger' | 'success';
+    onConfirm: () => void;
+  } | null>(null);
 
   // Estado do formulário "Configurar Novo Turno" (Fiel a Configuração do Turno.svg)
   const profissionaisDaUbs = profissionais.filter(
@@ -127,8 +135,8 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
   const handleSalvarNovaAgenda = (e: React.FormEvent) => {
     e.preventDefault();
     const prof = profissionais.find((p) => p.id === profissionalId);
-    if (!prof) {
-      alert('Selecione um profissional de saúde válido.');
+    if (!prof || !prof.ubs_id) {
+      alert('Selecione um profissional de saúde vinculado à sua UBS.');
       return;
     }
     if (diasSelecionados.length === 0) {
@@ -140,47 +148,56 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
       tipoCategoria === 'LIVRE' ? 'LIVRE' : classificacaoEspecifica;
     const moduloInferido = MAPA_MODULO_POR_ESPECIALIDADE[prof.especialidade];
 
-    onCreateAgenda({
-      ubs_id: prof.ubs_id,
-      profissional_saude_id: prof.id,
-      modulo: moduloInferido,
-      especialidade: prof.especialidade,
-      classificacao: classificacaoFinal,
-      status: abrirImediatamente ? 'AGENDA_ABERTA' : 'RASCUNHO',
-      abrir_imediatamente: abrirImediatamente,
-      data_inicio: dataInicio,
-      data_fim: dataFim,
-      dias_atendimento: diasSelecionados,
-      horario_inicio: horarioInicio,
-      horario_fim: horarioFim,
-      duracao_agenda_minutos: duracaoMinutos,
-      duracao,
-      quantidade_vagas: quantidadeVagas,
-      criado_por_funcionario_id: 'f0000001-0000-4000-8000-000000000002',
-      turnos: [
-        {
-          id: `tu-${Date.now()}-1`,
-          data_turno: dataInicio,
+    setConfirmacao({
+      title: 'Confirmar criação de agenda',
+      message: `Deseja realmente criar esta agenda para "${prof.nome}" (${diasSelecionados.join(', ')} das ${horarioInicio} às ${horarioFim})?`,
+      confirmLabel: 'Sim, criar agenda',
+      variant: 'primary',
+      onConfirm: () => {
+        onCreateAgenda({
+          ubs_id: prof.ubs_id!,
+          profissional_saude_id: prof.id,
+          modulo: moduloInferido,
+          especialidade: prof.especialidade,
+          classificacao: classificacaoFinal,
+          status: abrirImediatamente ? 'AGENDA_ABERTA' : 'RASCUNHO',
+          abrir_imediatamente: abrirImediatamente,
+          data_inicio: dataInicio,
+          data_fim: dataFim,
+          dias_atendimento: diasSelecionados,
           horario_inicio: horarioInicio,
           horario_fim: horarioFim,
-          vagas_totais: quantidadeVagas,
-          vagas_disponiveis: quantidadeVagas,
-          status: 'ATIVO',
-        },
-        {
-          id: `tu-${Date.now()}-2`,
-          data_turno: dataFim,
-          horario_inicio: horarioInicio,
-          horario_fim: horarioFim,
-          vagas_totais: quantidadeVagas,
-          vagas_disponiveis: quantidadeVagas,
-          status: 'ATIVO',
-        },
-      ],
-    });
+          duracao_agenda_minutos: duracaoMinutos,
+          duracao,
+          quantidade_vagas: quantidadeVagas,
+          criado_por_funcionario_id: 'f0000001-0000-4000-8000-000000000002',
+          turnos: [
+            {
+              id: `tu-${Date.now()}-1`,
+              data_turno: dataInicio,
+              horario_inicio: horarioInicio,
+              horario_fim: horarioFim,
+              vagas_totais: quantidadeVagas,
+              vagas_disponiveis: quantidadeVagas,
+              status: 'ATIVO',
+            },
+            {
+              id: `tu-${Date.now()}-2`,
+              data_turno: dataFim,
+              horario_inicio: horarioInicio,
+              horario_fim: horarioFim,
+              vagas_totais: quantidadeVagas,
+              vagas_disponiveis: quantidadeVagas,
+              status: 'ATIVO',
+            },
+          ],
+        });
 
-    setModoConfigurarNovoTurno(false);
-    onClearInitialCreate?.();
+        setConfirmacao(null);
+        setModoConfigurarNovoTurno(false);
+        onClearInitialCreate?.();
+      },
+    });
   };
 
   const handleConfirmarCancelamento = (e: React.FormEvent) => {
@@ -530,6 +547,16 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
             </div>
           </form>
         </div>
+
+        <ConfirmModal
+          open={!!confirmacao}
+          title={confirmacao?.title ?? ''}
+          message={confirmacao?.message ?? ''}
+          confirmLabel={confirmacao?.confirmLabel}
+          variant={confirmacao?.variant}
+          onConfirm={() => confirmacao?.onConfirm()}
+          onCancel={() => setConfirmacao(null)}
+        />
       </div>
     );
   }
@@ -736,7 +763,19 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
                       {ag.status === 'RASCUNHO' && (
                         <button
                           type="button"
-                          onClick={() => onAbrirAgenda(ag.id)}
+                          onClick={() =>
+                            setConfirmacao({
+                              title: 'Confirmar abertura de agenda',
+                              message:
+                                'Deseja realmente abrir esta agenda para agendamentos?',
+                              confirmLabel: 'Sim, abrir agenda',
+                              variant: 'success',
+                              onConfirm: () => {
+                                onAbrirAgenda(ag.id);
+                                setConfirmacao(null);
+                              },
+                            })
+                          }
                           className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
                         >
                           Abrir Agenda
@@ -955,13 +994,22 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
                       <button
                         type="button"
                         disabled={!podeReabrir}
-                        onClick={() => {
-                          onReabrirVagaTurno(agendaTurnosModal.id, turno.id);
-                          setAvisoPecBanner(
-                            'ATENÇÃO: Vaga reaberta manualmente! Certifique-se de cancelar também no PEC a consulta anteriormente agendada para esta vaga.'
-                          );
-                          setAgendaTurnosModal(null);
-                        }}
+                        onClick={() =>
+                          setConfirmacao({
+                            title: 'Confirmar reabertura de vaga',
+                            message: `Deseja realmente reabrir +1 vaga no turno do dia ${turno.data_turno} (${turno.horario_inicio} às ${turno.horario_fim})?`,
+                            confirmLabel: 'Sim, reabrir vaga',
+                            variant: 'primary',
+                            onConfirm: () => {
+                              onReabrirVagaTurno(agendaTurnosModal.id, turno.id);
+                              setAvisoPecBanner(
+                                'ATENÇÃO: Vaga reaberta manualmente! Certifique-se de cancelar também no PEC a consulta anteriormente agendada para esta vaga.'
+                              );
+                              setConfirmacao(null);
+                              setAgendaTurnosModal(null);
+                            },
+                          })
+                        }
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#004489] hover:bg-[#003366] disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-semibold transition-colors"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
@@ -985,6 +1033,16 @@ export const AgendasPage: React.FC<AgendasPageProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={!!confirmacao}
+        title={confirmacao?.title ?? ''}
+        message={confirmacao?.message ?? ''}
+        confirmLabel={confirmacao?.confirmLabel}
+        variant={confirmacao?.variant}
+        onConfirm={() => confirmacao?.onConfirm()}
+        onCancel={() => setConfirmacao(null)}
+      />
     </div>
   );
 };

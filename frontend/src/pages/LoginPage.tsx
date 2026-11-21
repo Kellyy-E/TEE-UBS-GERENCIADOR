@@ -57,7 +57,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             <ShieldPlus className="w-7 h-7 text-[#7CE7AC]" />
           </div>
           <div>
-            <h1 className="text-xl font-bold">UBS Central</h1>
+            <h1 className="text-xl font-bold">ATENDE UBS</h1>
             <p className="text-xs text-blue-100">
               Sistema de Gerenciamento de Atendimentos em UBS
             </p>
@@ -92,7 +92,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004489]"
-                placeholder="usuario@ubscentral.gov.br"
+                placeholder="usuario@atendeubs.gov.br"
               />
             </div>
           </div>

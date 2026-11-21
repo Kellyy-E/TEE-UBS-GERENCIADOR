@@ -33,6 +33,7 @@ export const api = {
   listProfissionais: () => request<ProfissionalSaudeResponse[]>('/api/v1/saude/profissionais?apenas_ativos=false'),
   createProfissional: (data: unknown) => post<ProfissionalSaudeResponse>('/api/v1/saude/profissionais', data),
   updateProfissional: (id: string, data: unknown) => patch<ProfissionalSaudeResponse>(`/api/v1/saude/profissionais/${id}`, data),
+  linkProfissional: (id: string) => post<ProfissionalSaudeResponse>(`/api/v1/saude/profissionais/${id}/vincular`, {}),
   listAgendas: () => request<AgendaResponse[]>('/api/v1/agendas?apenas_abertas=false'),
   createAgenda: (data: unknown) => post<AgendaResponse>('/api/v1/agendas', data),
   openAgenda: (id: string) => patch<AgendaResponse>(`/api/v1/agendas/${id}/abrir`, {}),

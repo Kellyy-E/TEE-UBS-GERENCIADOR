@@ -1,6 +1,7 @@
 import enum
 import uuid
 from datetime import datetime, timezone
+from typing import Optional
 
 from sqlalchemy import Boolean, DateTime, Enum, String
 from sqlalchemy.dialects.postgresql import UUID
@@ -52,13 +53,13 @@ class ProfissionalSaude(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    ubs_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), nullable=False, index=True
+    ubs_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), nullable=True, index=True
     )
     nome: Mapped[str] = mapped_column(String(150), nullable=False)
     cpf: Mapped[str] = mapped_column(String(14), unique=True, nullable=False)
     registro_conselho: Mapped[str] = mapped_column(
-        String(40), nullable=False, comment="Ex: CRM-PI 1234, COREN-PI, CRO-PI, CRP, CRN"
+        String(40), unique=True, nullable=False, comment="Ex: CRM-PI 1234, COREN-PI, CRO-PI, CRP, CRN"
     )
     modulo: Mapped[ModuloAPS] = mapped_column(
         Enum(ModuloAPS, name="modulo_aps_saude_enum"),

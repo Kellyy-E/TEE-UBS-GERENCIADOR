@@ -67,6 +67,10 @@ export const App: React.FC = () => {
     const atualizado = await api.updateProfissional(id, dados); setProfissionais((prev) => prev.map((p) => p.id === id ? atualizado : p));
     if (!atualizado.ativo) setAgendas(await api.listAgendas());
   };
+  const handleLinkProfissional = async (id: string) => {
+    const atualizado = await api.linkProfissional(id);
+    setProfissionais((prev) => prev.map((p) => (p.id === id ? atualizado : p)));
+  };
   const handleCreateFuncionario = async (novo: Omit<ProfissionalGestaoResponse, 'id' | 'created_at' | 'updated_at'> & { senha: string }) => {
     const criado = await api.createFuncionario(novo); setFuncionarios((prev) => [criado, ...prev]);
   };
@@ -121,7 +125,7 @@ export const App: React.FC = () => {
   return <Layout activeTab={effectiveTab} onChangeTab={(tab) => { setOpenCreateAgendaDirectly(false); setActiveTab(tab); }} currentUser={currentUser} ubsList={ubsList} selectedUbsId={selectedUbsId} onSelectUbsId={setSelectedUbsId} onLogout={() => { authToken.clear(); setCurrentUser(null); }}>
     {effectiveTab === 'dashboard' && <DashboardPage ubsAtual={ubsAtual} agendas={agendas} profissionais={profissionais} funcionarios={funcionarios} isAdmin={isAdmin} onNavigate={setActiveTab} onOpenNovaAgenda={() => { setOpenCreateAgendaDirectly(true); setActiveTab('agendas'); }} />}
     {!isAdmin && effectiveTab === 'agendas' && <AgendasPage ubsAtual={ubsAtual} agendas={agendas} profissionais={profissionais} openCreateInitially={openCreateAgendaDirectly} onClearInitialCreate={() => setOpenCreateAgendaDirectly(false)} onCreateAgenda={handleCreateAgenda} onAbrirAgenda={handleAbrirAgenda} onCancelarAgenda={handleCancelarAgenda} onReabrirVagaTurno={handleReabrirVagaTurno} />}
-    {effectiveTab === 'pessoas-profissionais' && <ProfissionaisPage ubsAtual={ubsAtual} profissionais={profissionais} agendas={agendas} isAdmin={isAdmin} onCreateProfissional={handleCreateProfissional} onUpdateProfissional={handleUpdateProfissional} onNavigateAgendas={() => setActiveTab('agendas')} />}
+    {effectiveTab === 'pessoas-profissionais' && <ProfissionaisPage ubsAtual={ubsAtual} ubsList={ubsList} profissionais={profissionais} agendas={agendas} isAdmin={isAdmin} onCreateProfissional={handleCreateProfissional} onUpdateProfissional={handleUpdateProfissional} onLinkProfissional={handleLinkProfissional} onNavigateAgendas={() => setActiveTab('agendas')} />}
     {isAdmin && effectiveTab === 'pessoas-funcionarios' && <FuncionariosPage ubsList={ubsList} funcionarios={funcionarios} onCreateFuncionario={handleCreateFuncionario} onUpdateFuncionario={handleUpdateFuncionario} />}
     {isAdmin && effectiveTab === 'ubs' && <UbsPage ubsList={ubsList} onCreateUbs={handleCreateUbs} onUpdateUbs={handleUpdateUbs} />}
   </Layout>;

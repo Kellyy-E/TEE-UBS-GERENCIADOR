@@ -8,6 +8,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { ConfirmModal } from '../components/ConfirmModal';
 import {
   ProfissionalGestaoResponse,
   RoleGestao,
@@ -44,6 +45,13 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
   const [role, setRole] = useState<RoleGestao>('FUNCIONARIO_UBS');
   const [ubsId, setUbsId] = useState<string>(ubsList[0]?.id || '');
   const [ativo, setAtivo] = useState<boolean>(true);
+  const [confirmacao, setConfirmacao] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    variant: 'primary' | 'danger' | 'success';
+    onConfirm: () => void;
+  } | null>(null);
 
   const funcionariosFiltrados = funcionarios.filter((f) => {
     if (!termoBusca.trim()) return true;
@@ -87,26 +95,55 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
       return;
     }
 
-    if (editandoFunc) {
-      onUpdateFuncionario(editandoFunc.id, {
-        nome,
-        email,
-        role,
-        ubs_id: role === 'ADMIN' ? null : ubsId,
-        ativo,
+    const executarSalvamento = () => {
+      if (editandoFunc) {
+        onUpdateFuncionario(editandoFunc.id, {
+          nome,
+          email,
+          role,
+          ubs_id: role === 'ADMIN' ? null : ubsId,
+          ativo,
+        });
+      } else {
+        onCreateFuncionario({
+          nome,
+          email,
+          cpf,
+          senha,
+          role: 'FUNCIONARIO_UBS',
+          ubs_id: ubsId,
+          ativo: true,
+        });
+      }
+      setConfirmacao(null);
+      setModalAberto(false);
+    };
+
+    if (!editandoFunc) {
+      setConfirmacao({
+        title: 'Confirmar cadastro de funcionário',
+        message: `Deseja realmente cadastrar "${nome}" como profissional da gestão?`,
+        confirmLabel: 'Sim, cadastrar',
+        variant: 'primary',
+        onConfirm: executarSalvamento,
       });
-    } else {
-      onCreateFuncionario({
-        nome,
-        email,
-        cpf,
-        senha,
-        role: 'FUNCIONARIO_UBS',
-        ubs_id: ubsId,
-        ativo: true,
-      });
+      return;
     }
-    setModalAberto(false);
+
+    if (ativo !== editandoFunc.ativo) {
+      setConfirmacao({
+        title: ativo ? 'Confirmar ativação de acesso' : 'Confirmar desativação de acesso',
+        message: ativo
+          ? `Deseja realmente reativar o acesso ao sistema de "${nome}"?`
+          : `Deseja realmente desativar (revogar) o acesso ao sistema de "${nome}"?`,
+        confirmLabel: ativo ? 'Sim, ativar acesso' : 'Sim, desativar acesso',
+        variant: ativo ? 'success' : 'danger',
+        onConfirm: executarSalvamento,
+      });
+      return;
+    }
+
+    executarSalvamento();
   };
 
   return (
@@ -114,7 +151,7 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Funcionários da Gestão
+            Profissionais da Gestão
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Gerenciamento de funcionários, perfis e acessos administrativos das
@@ -374,6 +411,16 @@ export const FuncionariosPage: React.FC<FuncionariosPageProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={!!confirmacao}
+        title={confirmacao?.title ?? ''}
+        message={confirmacao?.message ?? ''}
+        confirmLabel={confirmacao?.confirmLabel}
+        variant={confirmacao?.variant}
+        onConfirm={() => confirmacao?.onConfirm()}
+        onCancel={() => setConfirmacao(null)}
+      />
     </div>
   );
 };

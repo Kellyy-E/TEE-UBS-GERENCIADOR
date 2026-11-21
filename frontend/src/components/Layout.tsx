@@ -40,7 +40,7 @@ interface LayoutProps {
 const HEADER_TITLES: Record<ActiveTab, string> = {
   dashboard: 'Dashboard - Visão Geral',
   'pessoas-profissionais': 'Pessoas • Profissionais da Saúde',
-  'pessoas-funcionarios': 'Pessoas • Funcionários da Gestão',
+  'pessoas-funcionarios': 'Pessoas • Profissionais da Gestão',
   agendas: 'Agendas',
   ubs: 'Unidades Básicas de Saúde (UBS)',
 };
@@ -64,18 +64,18 @@ export const Layout: React.FC<LayoutProps> = ({
   const ubsAtual = ubsList.find((u) => u.id === selectedUbsId);
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC]">
-      {/* SIDEBAR ESQUERDA — Fiel ao protótipo (#EEF4FF + item ativo #7CE7AC) */}
-      <aside className="w-64 bg-[#EEF4FF] border-r border-slate-200 flex flex-col justify-between shrink-0 select-none">
+    <div className="h-screen overflow-hidden flex bg-[#F8FAFC]">
+      {/* SIDEBAR ESQUERDA — Fixa na altura da tela (#EEF4FF + item ativo #7CE7AC) */}
+      <aside className="w-64 h-full overflow-y-auto bg-[#EEF4FF] border-r border-slate-200 flex flex-col justify-between shrink-0 select-none">
         <div>
-          {/* Logo UBS Central */}
+          {/* Logo ATENDE UBS */}
           <div className="px-5 py-5 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#0052A5] flex items-center justify-center text-white shadow-sm">
               <ShieldPlus className="w-6 h-6" />
             </div>
             <div>
               <h1 className="text-[#004489] font-bold text-lg leading-tight">
-                {ubsAtual ? ubsAtual.nome.split('—')[0].trim() : 'UBS Central'}
+                ATENDE UBS
               </h1>
               <p className="text-slate-500 text-xs font-medium">
                 Portal de Agendamento
@@ -149,7 +149,7 @@ export const Layout: React.FC<LayoutProps> = ({
                           : 'text-slate-600 hover:text-slate-900 hover:bg-blue-100/40'
                       }`}
                     >
-                      Funcionários
+                      Profissionais da Gestão
                     </button>
                   )}
                 </div>
@@ -219,7 +219,7 @@ export const Layout: React.FC<LayoutProps> = ({
             type="button"
             onClick={() =>
               alert(
-                'Portal de Gerenciamento de Atendimentos em UBS.\nEm caso de dúvidas, entre em contato com o suporte administrativo.'
+                'ATENDE UBS — Portal de Gerenciamento de Atendimentos em UBS.\nEm caso de dúvidas, entre em contato com o suporte administrativo.'
               )
             }
             className="w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-blue-100/60 transition-colors"
@@ -240,7 +240,7 @@ export const Layout: React.FC<LayoutProps> = ({
       </aside>
 
       {/* CONTEÚDO PRINCIPAL */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* TOP HEADER AZUL MARINHO (#004489) — Fiel ao protótipo */}
         <header className="h-14 bg-[#004489] text-white px-8 flex items-center justify-between shadow-xs shrink-0">
           <h2 className="font-bold text-base tracking-tight">

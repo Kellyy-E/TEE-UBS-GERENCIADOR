@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import {
   CheckCircle2,
   Edit3,
-  Plus,
+  Link2,
+  Lock,
   Search,
   Sun,
   UserPlus,
   X,
   XCircle,
 } from 'lucide-react';
+import { ConfirmModal } from '../components/ConfirmModal';
 import {
   AgendaResponse,
   EspecialidadeSaude,
@@ -20,8 +22,11 @@ import {
   UBSResponse,
 } from '../types/backend';
 
+type FiltroVinculo = 'TODOS' | 'MINHA_UBS' | 'SEM_UBS' | 'OUTRA_UBS' | 'VINCULADOS';
+
 interface ProfissionaisPageProps {
   ubsAtual?: UBSResponse;
+  ubsList: UBSResponse[];
   profissionais: ProfissionalSaudeResponse[];
   agendas: AgendaResponse[];
   isAdmin: boolean;
@@ -30,36 +35,34 @@ interface ProfissionaisPageProps {
       ProfissionalSaudeResponse,
       'id' | 'created_at' | 'updated_at' | 'cadastrado_por_id'
     >
-  ) => void;
+  ) => Promise<void> | void;
   onUpdateProfissional: (
     id: string,
     dados: Partial<ProfissionalSaudeResponse>
-  ) => void;
+  ) => Promise<void> | void;
+  onLinkProfissional: (id: string) => Promise<void> | void;
   onNavigateAgendas: () => void;
 }
 
 export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
   ubsAtual,
+  ubsList,
   profissionais,
   agendas,
   isAdmin,
   onCreateProfissional,
   onUpdateProfissional,
+  onLinkProfissional,
   onNavigateAgendas,
 }) => {
-  const profissionaisDaUbs = profissionais.filter(
-    (p) => !ubsAtual || p.ubs_id === ubsAtual.id
-  );
-
   const [termoBusca, setTermoBusca] = useState<string>('');
-  const [filtroModulo, setFiltroModulo] = useState<'TODOS' | ModuloAPS>(
-    'TODOS'
-  );
+  const [filtroModulo, setFiltroModulo] = useState<'TODOS' | ModuloAPS>('TODOS');
+  const [filtroVinculo, setFiltroVinculo] = useState<FiltroVinculo>('TODOS');
   const [profSelecionadoId, setProfSelecionadoId] = useState<string>(
-    profissionaisDaUbs[0]?.id || ''
+    profissionais[0]?.id || ''
   );
 
-  // Modal de Cadastro / Edição (POST & PATCH /api/v1/saude/profissionais)
+  // Modal de Cadastro / Edição
   const [modalAberto, setModalAberto] = useState<boolean>(false);
   const [editandoProf, setEditandoProf] =
     useState<ProfissionalSaudeResponse | null>(null);
@@ -68,10 +71,44 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
   const [registroConselho, setRegistroConselho] = useState<string>('');
   const [especialidade, setEspecialidade] =
     useState<EspecialidadeSaude>('MEDICINA');
+  const [ubsIdForm, setUbsIdForm] = useState<string>('');
   const [ativo, setAtivo] = useState<boolean>(true);
+  const [erroModal, setErroModal] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState<boolean>(false);
+  const [erroAcao, setErroAcao] = useState<string | null>(null);
+  const [confirmacao, setConfirmacao] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    variant: 'primary' | 'danger' | 'success';
+    onConfirm: () => Promise<void> | void;
+  } | null>(null);
 
-  const profissionaisFiltrados = profissionaisDaUbs.filter((p) => {
+  const obterNomeUbs = (ubsId: string | null) => {
+    if (!ubsId) return null;
+    const encontrada = ubsList.find((u) => u.id === ubsId);
+    return encontrada ? encontrada.nome : 'Outra UBS';
+  };
+
+  const statusVinculo = (p: ProfissionalSaudeResponse): 'LIVRE' | 'MINHA_UBS' | 'BLOQUEADO' => {
+    if (!p.ubs_id) return 'LIVRE';
+    if (ubsAtual && p.ubs_id === ubsAtual.id) return 'MINHA_UBS';
+    return 'BLOQUEADO';
+  };
+
+  const profissionaisFiltrados = profissionais.filter((p) => {
     if (filtroModulo !== 'TODOS' && p.modulo !== filtroModulo) return false;
+
+    if (isAdmin) {
+      if (filtroVinculo === 'SEM_UBS' && p.ubs_id !== null) return false;
+      if (filtroVinculo === 'VINCULADOS' && p.ubs_id === null) return false;
+    } else {
+      const st = statusVinculo(p);
+      if (filtroVinculo === 'MINHA_UBS' && st !== 'MINHA_UBS') return false;
+      if (filtroVinculo === 'SEM_UBS' && st !== 'LIVRE') return false;
+      if (filtroVinculo === 'OUTRA_UBS' && st !== 'BLOQUEADO') return false;
+    }
+
     if (!termoBusca.trim()) return true;
     const q = termoBusca.toLowerCase();
     return (
@@ -102,7 +139,9 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
     setCpf('');
     setRegistroConselho('');
     setEspecialidade('MEDICINA');
+    setUbsIdForm(isAdmin ? '' : ubsAtual?.id || '');
     setAtivo(true);
+    setErroModal(null);
     setModalAberto(true);
   };
 
@@ -112,47 +151,142 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
     setCpf(prof.cpf);
     setRegistroConselho(prof.registro_conselho);
     setEspecialidade(prof.especialidade);
+    setUbsIdForm(prof.ubs_id || '');
     setAtivo(prof.ativo);
+    setErroModal(null);
     setModalAberto(true);
+  };
+
+  const executarSalvarProfissional = async () => {
+    setErroModal(null);
+    setSalvando(true);
+    const modulo = MAPA_MODULO_POR_ESPECIALIDADE[especialidade];
+
+    try {
+      if (editandoProf) {
+        const payload: Partial<ProfissionalSaudeResponse> = {
+          nome,
+          registro_conselho: registroConselho,
+          especialidade,
+          modulo,
+          ativo,
+        };
+        if (isAdmin) {
+          payload.ubs_id = ubsIdForm ? ubsIdForm : null;
+        }
+        await onUpdateProfissional(editandoProf.id, payload);
+      } else {
+        await onCreateProfissional({
+          ubs_id: isAdmin ? (ubsIdForm ? ubsIdForm : null) : ubsAtual?.id || null,
+          nome,
+          cpf,
+          registro_conselho: registroConselho,
+          modulo,
+          especialidade,
+          ativo: true,
+        });
+      }
+      setConfirmacao(null);
+      setModalAberto(false);
+    } catch (error) {
+      setConfirmacao(null);
+      setErroModal(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível salvar o profissional.'
+      );
+    } finally {
+      setSalvando(false);
+    }
   };
 
   const handleSalvarProfissional = (e: React.FormEvent) => {
     e.preventDefault();
-    const modulo = MAPA_MODULO_POR_ESPECIALIDADE[especialidade];
-
-    if (editandoProf) {
-      onUpdateProfissional(editandoProf.id, {
-        nome,
-        registro_conselho: registroConselho,
-        especialidade,
-        modulo,
-        ativo,
+    if (!editandoProf) {
+      setConfirmacao({
+        title: 'Confirmar cadastro de profissional',
+        message: `Deseja realmente cadastrar "${nome}" (${LABELS_ESPECIALIDADE[especialidade]})?`,
+        confirmLabel: 'Sim, cadastrar',
+        variant: 'primary',
+        onConfirm: executarSalvarProfissional,
       });
-    } else {
-      onCreateProfissional({
-        ubs_id: ubsAtual?.id || 'a1b2c3d4-0001-4000-8000-000000000001',
-        nome,
-        cpf,
-        registro_conselho: registroConselho,
-        modulo,
-        especialidade,
-        ativo: true,
-      });
+      return;
     }
-    setModalAberto(false);
+    executarSalvarProfissional();
   };
+
+  const solicitarAlternarStatus = (prof: ProfissionalSaudeResponse) => {
+    const vaiAtivar = !prof.ativo;
+    setConfirmacao({
+      title: vaiAtivar
+        ? 'Confirmar reativação do profissional'
+        : 'Confirmar desativação do profissional',
+      message: vaiAtivar
+        ? `Deseja realmente reativar o profissional "${prof.nome}"?`
+        : `Deseja realmente desativar o profissional "${prof.nome}"? As agendas abertas vinculadas a ele serão canceladas.`,
+      confirmLabel: vaiAtivar ? 'Sim, reativar' : 'Sim, desativar',
+      variant: vaiAtivar ? 'success' : 'danger',
+      onConfirm: async () => {
+        setSalvando(true);
+        try {
+          await onUpdateProfissional(prof.id, { ativo: vaiAtivar });
+          setConfirmacao(null);
+        } catch (error) {
+          setConfirmacao(null);
+          setErroAcao(
+            error instanceof Error
+              ? error.message
+              : 'Não foi possível alterar o status do profissional.'
+          );
+        } finally {
+          setSalvando(false);
+        }
+      },
+    });
+  };
+
+  const handleVincular = (prof: ProfissionalSaudeResponse) => {
+    setConfirmacao({
+      title: 'Confirmar vínculo à UBS',
+      message: `Deseja realmente vincular "${prof.nome}" à unidade ${ubsAtual ? `"${ubsAtual.nome}"` : 'atual'}?`,
+      confirmLabel: 'Sim, vincular',
+      variant: 'primary',
+      onConfirm: async () => {
+        setErroAcao(null);
+        setSalvando(true);
+        try {
+          await onLinkProfissional(prof.id);
+          setConfirmacao(null);
+        } catch (error) {
+          setConfirmacao(null);
+          setErroAcao(
+            error instanceof Error
+              ? error.message
+              : 'Não foi possível vincular o profissional.'
+          );
+        } finally {
+          setSalvando(false);
+        }
+      },
+    });
+  };
+
+  const destaqueStatus = profDestaque ? statusVinculo(profDestaque) : null;
+  const podeEditarDestaque =
+    isAdmin || destaqueStatus === 'MINHA_UBS';
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      {/* Cabeçalho — Fiel a "Resultado_ Profissional.png" */}
+      {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
             Consulta de Cadastro — Profissionais da Saúde
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Busque e gerencie os profissionais do corpo clínico vinculados à
-            unidade.
+            {isAdmin
+              ? 'Cadastre e gerencie profissionais da saúde com ou sem vínculo inicial a uma UBS.'
+              : 'Pesquise profissionais da saúde, gerencie o corpo clínico da sua unidade ou vincule profissionais disponíveis.'}
           </p>
         </div>
 
@@ -166,9 +300,22 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
         </button>
       </div>
 
-      {/* Barra de Busca (Idêntica a Resultado_ Profissional.png) */}
+      {erroAcao && (
+        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-center justify-between text-xs text-red-700 font-medium">
+          <span>{erroAcao}</span>
+          <button
+            type="button"
+            onClick={() => setErroAcao(null)}
+            className="text-red-500 hover:text-red-800"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Barra de Busca e Filtros */}
       <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+        <div className="flex flex-col md:flex-row md:items-end gap-3">
           <div className="flex-1">
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Buscar Profissional da Saúde
@@ -180,6 +327,33 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
               placeholder="Nome completo, CPF ou Registro Profissional (CRM, COREN, CRO, CRP, CRN)..."
               className="w-full px-4 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004489]"
             />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Vínculo UBS
+            </label>
+            <select
+              value={filtroVinculo}
+              onChange={(e) =>
+                setFiltroVinculo(e.target.value as FiltroVinculo)
+              }
+              className="px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004489]"
+            >
+              <option value="TODOS">Todos os Profissionais</option>
+              {isAdmin ? (
+                <>
+                  <option value="SEM_UBS">Sem UBS (Disponíveis)</option>
+                  <option value="VINCULADOS">Vinculados a uma UBS</option>
+                </>
+              ) : (
+                <>
+                  <option value="MINHA_UBS">Da minha UBS</option>
+                  <option value="SEM_UBS">Disponíveis para vincular</option>
+                  <option value="OUTRA_UBS">Outra UBS (Bloqueados)</option>
+                </>
+              )}
+            </select>
           </div>
 
           <div>
@@ -209,7 +383,7 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
         </div>
       </div>
 
-      {/* CARD DE DETALHE DO PROFISSIONAL + DIAS DE AGENDAS ABERTAS (Fiel a Resultado_ Profissional.png) */}
+      {/* CARD DE DETALHE DO PROFISSIONAL + DIAS DE AGENDAS ABERTAS */}
       {profDestaque && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Card Principal do Profissional (2/3) */}
@@ -242,7 +416,7 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
               </span>
             </div>
 
-            {/* Coluna Campos Cadastrais (Exatamente os campos de ProfissionalSaudeResponse) */}
+            {/* Coluna Campos Cadastrais */}
             <div className="flex-1 flex flex-col justify-between">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-5 gap-x-6">
                 <div>
@@ -276,45 +450,73 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Unidade de Saúde Vinculada
                   </p>
-                  <p className="text-sm font-bold text-slate-900 mt-0.5">
-                    {ubsAtual
-                      ? `${ubsAtual.nome} — ${ubsAtual.endereco}, ${ubsAtual.bairro}`
-                      : profDestaque.ubs_id}
-                  </p>
+                  {profDestaque.ubs_id ? (
+                    <p className="text-sm font-bold text-slate-900 mt-0.5 flex items-center gap-2">
+                      <span>{obterNomeUbs(profDestaque.ubs_id)}</span>
+                      {!isAdmin && destaqueStatus === 'BLOQUEADO' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">
+                          <Lock className="w-3 h-3" />
+                          Bloqueado para vínculo
+                        </span>
+                      )}
+                    </p>
+                  ) : (
+                    <p className="text-sm font-semibold text-amber-700 mt-0.5">
+                      Sem UBS vinculada (Disponível para vínculo)
+                    </p>
+                  )}
                 </div>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => abrirModalEdicao(profDestaque)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>Editar Cadastro</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdateProfissional(profDestaque.id, {
-                      ativo: !profDestaque.ativo,
-                    })
-                  }
-                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${
-                    profDestaque.ativo
-                      ? 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100'
-                      : 'bg-emerald-600 text-white hover:bg-emerald-700'
-                  }`}
-                >
-                  {profDestaque.ativo
-                    ? 'Desativar Profissional'
-                    : 'Reativar Profissional'}
-                </button>
+              <div className="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+                {!isAdmin && destaqueStatus === 'LIVRE' && (
+                  <button
+                    type="button"
+                    onClick={() => handleVincular(profDestaque)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#004489] hover:bg-[#003366] text-white text-xs font-semibold"
+                  >
+                    <Link2 className="w-3.5 h-3.5" />
+                    <span>Vincular à minha UBS</span>
+                  </button>
+                )}
+
+                {!isAdmin && destaqueStatus === 'BLOQUEADO' && (
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-500">
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Bloqueado — Vinculado a outra UBS</span>
+                  </span>
+                )}
+
+                {podeEditarDestaque && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => abrirModalEdicao(profDestaque)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Editar Cadastro</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => solicitarAlternarStatus(profDestaque)}
+                      className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${
+                        profDestaque.ativo
+                          ? 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100'
+                          : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                      }`}
+                    >
+                      {profDestaque.ativo
+                        ? 'Desativar Profissional'
+                        : 'Reativar Profissional'}
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Card Lateral: Dias de Agendas Abertas (Fiel a Resultado_ Profissional.png) */}
+          {/* Card Lateral: Dias de Agendas Abertas */}
           <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-2xs flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4">
@@ -365,12 +567,12 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
         </div>
       )}
 
-      {/* TABELA DO CORPO CLÍNICO DA UNIDADE (Substituindo Histórico de Atendimentos, que não pertence ao back atual) */}
+      {/* TABELA DO CORPO CLÍNICO */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
           <div>
             <h3 className="font-bold text-slate-900 text-base">
-              Corpo Clínico Cadastrado na UBS
+              Profissionais da Saúde Cadastrados
             </h3>
             <p className="text-xs text-slate-500">
               Selecione um profissional na tabela para visualizar sua ficha
@@ -387,9 +589,9 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <th className="py-3.5 px-6">Nome / CPF</th>
-                <th className="py-3.5 px-4">Módulo APS</th>
-                <th className="py-3.5 px-4">Especialidade</th>
+                <th className="py-3.5 px-4">Módulo / Especialidade</th>
                 <th className="py-3.5 px-4">Registro Conselho</th>
+                <th className="py-3.5 px-4">Vínculo UBS</th>
                 <th className="py-3.5 px-4">Status</th>
                 <th className="py-3.5 px-6 text-right">Ação</th>
               </tr>
@@ -397,6 +599,7 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
             <tbody className="divide-y divide-slate-200 text-sm">
               {profissionaisFiltrados.map((p) => {
                 const selecionado = profDestaque?.id === p.id;
+                const st = statusVinculo(p);
                 return (
                   <tr
                     key={p.id}
@@ -410,15 +613,31 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
                       <div className="text-xs text-slate-500">{p.cpf}</div>
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-[#004489]">
+                      <div className="font-medium text-slate-700">
+                        {LABELS_ESPECIALIDADE[p.especialidade]}
+                      </div>
+                      <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-[#004489]">
                         {p.modulo}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 font-medium text-slate-700">
-                      {LABELS_ESPECIALIDADE[p.especialidade]}
-                    </td>
                     <td className="py-3.5 px-4 text-slate-600 text-xs font-mono">
                       {p.registro_conselho}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      {!p.ubs_id ? (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                          Disponível (Sem UBS)
+                        </span>
+                      ) : !isAdmin && st === 'BLOQUEADO' ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">
+                          <Lock className="w-3 h-3" />
+                          Bloqueado ({obterNomeUbs(p.ubs_id)})
+                        </span>
+                      ) : (
+                        <span className="text-xs font-medium text-slate-700">
+                          {obterNomeUbs(p.ubs_id)}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3.5 px-4">
                       {p.ativo ? (
@@ -433,17 +652,42 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-6 text-right">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setProfSelecionadoId(p.id);
-                        }}
-                        className="text-xs font-bold text-[#004489] hover:underline"
-                      >
-                        Visualizar
-                      </button>
+                    <td className="py-3.5 px-6 text-right space-x-2">
+                      {!isAdmin && st === 'LIVRE' && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleVincular(p);
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#004489] hover:bg-[#003366] text-white text-xs font-semibold"
+                        >
+                          <Link2 className="w-3 h-3" />
+                          Vincular
+                        </button>
+                      )}
+                      {!isAdmin && st === 'BLOQUEADO' && (
+                        <button
+                          type="button"
+                          disabled
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold cursor-not-allowed"
+                        >
+                          <Lock className="w-3 h-3" />
+                          Bloqueado
+                        </button>
+                      )}
+                      {(isAdmin || st === 'MINHA_UBS') && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setProfSelecionadoId(p.id);
+                          }}
+                          className="text-xs font-bold text-[#004489] hover:underline"
+                        >
+                          Visualizar
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );
@@ -473,6 +717,12 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
             </div>
 
             <form onSubmit={handleSalvarProfissional} className="p-6 space-y-4">
+              {erroModal && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                  {erroModal}
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Nome Completo
@@ -550,6 +800,30 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
                 </div>
               </div>
 
+              {isAdmin && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Unidade Básica de Saúde (Opcional)
+                  </label>
+                  <select
+                    value={ubsIdForm}
+                    onChange={(e) => setUbsIdForm(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                  >
+                    <option value="">
+                      Sem vínculo no momento (Disponível para UBS)
+                    </option>
+                    {ubsList
+                      .filter((u) => u.ativa)
+                      .map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.nome} (CNES {u.cnes})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
+
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
@@ -560,15 +834,27 @@ export const ProfissionaisPage: React.FC<ProfissionaisPageProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-lg bg-[#004489] hover:bg-[#003366] text-white text-xs font-semibold"
+                  disabled={salvando}
+                  className="px-5 py-2 rounded-lg bg-[#004489] hover:bg-[#003366] disabled:opacity-60 text-white text-xs font-semibold"
                 >
-                  Salvar Profissional
+                  {salvando ? 'Salvando...' : 'Salvar Profissional'}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={!!confirmacao}
+        title={confirmacao?.title ?? ''}
+        message={confirmacao?.message ?? ''}
+        confirmLabel={confirmacao?.confirmLabel}
+        variant={confirmacao?.variant}
+        loading={salvando}
+        onConfirm={() => confirmacao?.onConfirm()}
+        onCancel={() => setConfirmacao(null)}
+      />
     </div>
   );
 };

@@ -94,7 +94,7 @@ export interface ProfissionalGestaoResponse {
 // ==========================================
 export interface ProfissionalSaudeResponse {
   id: string;
-  ubs_id: string;
+  ubs_id: string | null;
   nome: string;
   cpf: string;
   registro_conselho: string;
