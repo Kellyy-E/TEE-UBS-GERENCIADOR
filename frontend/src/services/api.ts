@@ -27,7 +27,7 @@ export const api = {
   listUbs: () => request<UBSResponse[]>('/api/v1/ubs?apenas_ativas=false'),
   createUbs: (data: unknown) => post<UBSResponse>('/api/v1/ubs', data),
   updateUbs: (id: string, data: unknown) => patch<UBSResponse>(`/api/v1/ubs/${id}`, data),
-  listFuncionarios: () => request<ProfissionalGestaoResponse[]>('/api/v1/gestao/funcionarios?apenas_ativos=false'),
+  listFuncionarios: () => request<ProfissionalGestaoResponse[]>('/api/v1/gestao/funcionarios'),
   createFuncionario: (data: unknown) => post<ProfissionalGestaoResponse>('/api/v1/gestao/funcionarios', data),
   updateFuncionario: (id: string, data: unknown) => patch<ProfissionalGestaoResponse>(`/api/v1/gestao/funcionarios/${id}`, data),
   listProfissionais: () => request<ProfissionalSaudeResponse[]>('/api/v1/saude/profissionais?apenas_ativos=false'),
