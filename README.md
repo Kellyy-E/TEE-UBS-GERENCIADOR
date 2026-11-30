@@ -46,12 +46,14 @@ A modelagem dos 4 bancos está em [`docs/estrutura_bancos.md`](docs/estrutura_ba
 
 ```
 .
-├── docker-compose.yml        # apenas o RabbitMQ
-├── .env.example              # variáveis compartilhadas (referência)
-├── start-dev.ps1             # sobe RabbitMQ + 4 microsserviços + frontend
+├── docker-compose.yml        # bancos PostgreSQL, RabbitMQ, 4 microsserviços, API Gateway e Frontend
+├── .dockerignore             # ignora __pycache__, .venv, .env, node_modules e dist no build Docker
+├── .env.example              # variáveis compartilhadas (Docker / AWS / local)
+├── start-dev.ps1             # modo local: sobe RabbitMQ + 4 microsserviços + frontend Vite
 ├── run-tests.ps1 / .sh       # roda os testes dos 4 microsserviços
 ├── docs/                     # diagramas e modelagem dos bancos
-├── frontend/                 # React 18 + Vite + Tailwind
+├── gateway/                  # API Gateway Nginx (roteamento /api/v1/*)
+├── frontend/                 # React 18 + Vite + Tailwind (+ Dockerfile e nginx.conf)
 │   └── src/
 │       ├── pages/            # Login, Dashboard, Agendas, Profissionais, Funcionarios, Ubs
 │       ├── components/       # Layout, ConfirmModal
@@ -59,10 +61,10 @@ A modelagem dos 4 bancos está em [`docs/estrutura_bancos.md`](docs/estrutura_ba
 │       └── types/backend.ts  # tipos espelhando os schemas dos microsserviços
 └── services/
     ├── requirements-test.txt # dependências de teste
-    ├── ms-gestao/            # :8001
-    ├── ms-ubs/               # :8002
-    ├── ms-saude/             # :8003
-    └── ms-agenda/            # :8004
+    ├── ms-gestao/            # :8001 (+ Dockerfile)
+    ├── ms-ubs/               # :8002 (+ Dockerfile)
+    ├── ms-saude/             # :8003 (+ Dockerfile)
+    └── ms-agenda/            # :8004 (+ Dockerfile)
         ├── app/              # main, api/v1/router, models, schemas, core (security, messaging), consumers
         ├── tests/            # testes pytest do serviço
         └── .env.example
@@ -86,6 +88,22 @@ Telas disponíveis:
 | **Unidades (UBS)** | Cadastro e edição das UBS, com dias e horário de funcionamento (criar e editar exigem `ADMIN` no backend). |
 
 As confirmações de ações nas telas de Agendas, Profissionais, Funcionários e UBS usam o componente `ConfirmModal`. O `ADMIN` escolhe a UBS ativa no menu lateral; o `FUNCIONARIO_UBS` fica fixo na própria UBS.
+
+## Como Executar com Docker (AWS / Produção ou Local)
+
+1. Copie `.env.example` para `.env` na raiz e ajuste as senhas/segredos para produção:
+   ```bash
+   cp .env.example .env
+   ```
+   *(Na AWS EC2, use `FRONTEND_PORT=80` para servir o portal direto na porta HTTP padrão; em ambiente local, se a porta 80 estiver ocupada, defina `FRONTEND_PORT=3000` no `.env`.)*
+2. Suba todos os 11 containers (4 bancos PostgreSQL isolados, RabbitMQ, 4 microsserviços FastAPI, API Gateway Nginx e Frontend Nginx):
+   ```bash
+   docker compose up -d --build
+   ```
+   - **Frontend (ATENDE UBS):** `http://localhost` (ou `http://IP_PUBLICO_EC2` na AWS)
+   - **API Gateway:** `http://localhost:8080`
+   - **Login inicial:** `admin@ufpi.edu.br` / `admin123` (**altere no `.env` em produção**)
+   - **Painel RabbitMQ:** `http://localhost:15672` *(mantenha fechado no Security Group da AWS)*
 
 ## Como Executar Localmente (PostgreSQL local + RabbitMQ em container)
 
@@ -115,7 +133,7 @@ Execute o script auxiliar na raiz do projeto (sobe o container do RabbitMQ, os 4
 ```
 
 Ou suba manualmente:
-1. **RabbitMQ (único container):** `docker compose up -d`
+1. **RabbitMQ (único container):** `docker compose up -d rabbitmq`
 2. **Backend (um terminal por serviço, dentro de `services/ms-*` e com o `.venv` ativo):**
    - `ms-gestao`: `uvicorn app.main:app --port 8001 --reload`
    - `ms-ubs`: `uvicorn app.main:app --port 8002 --reload`
