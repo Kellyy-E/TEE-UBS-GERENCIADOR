@@ -1,0 +1,166 @@
+{
+  "family": "atende-ubs-task",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "2048",
+  "executionRoleArn": "arn:aws:iam::889002528024:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "rabbitmq",
+      "image": "rabbitmq:3.13-management-alpine",
+      "essential": true,
+      "portMappings": [
+        { "containerPort": 5672, "protocol": "tcp" }
+      ],
+      "environment": [
+        { "name": "RABBITMQ_DEFAULT_USER", "value": "guest" },
+        { "name": "RABBITMQ_DEFAULT_PASS", "value": "guest" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/atende-ubs",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "rabbitmq"
+        }
+      }
+    },
+    {
+      "name": "ms-ubs",
+      "image": "public.ecr.aws/n5b0y5y5/ubs-ms-ubs:latest",
+      "essential": true,
+      "portMappings": [
+        { "containerPort": 8002, "protocol": "tcp" }
+      ],
+      "environment": [
+        { "name": "DATABASE_URL", "value": "postgresql+asyncpg://postgres:SUA_SENHA_RDS@atende-ubs-db.cvm4cuia8nai.us-east-2.rds.amazonaws.com:5432/db_ubs" },
+        { "name": "RABBITMQ_URL", "value": "amqp://guest:guest@127.0.0.1:5672/" },
+        { "name": "JWT_SECRET_KEY", "value": "TROQUE_POR_UM_SEGREDO_FORTE" },
+        { "name": "JWT_ALGORITHM", "value": "HS256" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/atende-ubs",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "ms-ubs"
+        }
+      }
+    },
+    {
+      "name": "ms-gestao",
+      "image": "public.ecr.aws/n5b0y5y5/ubs-ms-gestao:latest",
+      "essential": true,
+      "portMappings": [
+        { "containerPort": 8001, "protocol": "tcp" }
+      ],
+      "environment": [
+        { "name": "DATABASE_URL", "value": "postgresql+asyncpg://postgres:SUA_SENHA_RDS@atende-ubs-db.cvm4cuia8nai.us-east-2.rds.amazonaws.com:5432/db_gestao" },
+        { "name": "RABBITMQ_URL", "value": "amqp://guest:guest@127.0.0.1:5672/" },
+        { "name": "JWT_SECRET_KEY", "value": "TROQUE_POR_UM_SEGREDO_FORTE" },
+        { "name": "JWT_ALGORITHM", "value": "HS256" },
+        { "name": "JWT_EXPIRE_MINUTES", "value": "480" },
+        { "name": "MS_UBS_URL", "value": "http://127.0.0.1:8002" },
+        { "name": "ADMIN_INITIAL_EMAIL", "value": "admin@ufpi.edu.br" },
+        { "name": "ADMIN_INITIAL_PASSWORD", "value": "admin123" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/atende-ubs",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "ms-gestao"
+        }
+      }
+    },
+    {
+      "name": "ms-saude",
+      "image": "public.ecr.aws/n5b0y5y5/ubs-ms-saude:latest",
+      "essential": true,
+      "portMappings": [
+        { "containerPort": 8003, "protocol": "tcp" }
+      ],
+      "environment": [
+        { "name": "DATABASE_URL", "value": "postgresql+asyncpg://postgres:SUA_SENHA_RDS@atende-ubs-db.cvm4cuia8nai.us-east-2.rds.amazonaws.com:5432/db_saude" },
+        { "name": "RABBITMQ_URL", "value": "amqp://guest:guest@127.0.0.1:5672/" },
+        { "name": "JWT_SECRET_KEY", "value": "TROQUE_POR_UM_SEGREDO_FORTE" },
+        { "name": "JWT_ALGORITHM", "value": "HS256" },
+        { "name": "MS_UBS_URL", "value": "http://127.0.0.1:8002" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/atende-ubs",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "ms-saude"
+        }
+      }
+    },
+    {
+      "name": "ms-agenda",
+      "image": "public.ecr.aws/n5b0y5y5/ubs-ms-agenda:latest",
+      "essential": true,
+      "portMappings": [
+        { "containerPort": 8004, "protocol": "tcp" }
+      ],
+      "environment": [
+        { "name": "DATABASE_URL", "value": "postgresql+asyncpg://postgres:SUA_SENHA_RDS@atende-ubs-db.cvm4cuia8nai.us-east-2.rds.amazonaws.com:5432/db_agenda" },
+        { "name": "RABBITMQ_URL", "value": "amqp://guest:guest@127.0.0.1:5672/" },
+        { "name": "JWT_SECRET_KEY", "value": "TROQUE_POR_UM_SEGREDO_FORTE" },
+        { "name": "JWT_ALGORITHM", "value": "HS256" },
+        { "name": "MS_SAUDE_URL", "value": "http://127.0.0.1:8003" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/atende-ubs",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "ms-agenda"
+        }
+      }
+    },
+    {
+      "name": "api-gateway",
+      "image": "public.ecr.aws/n5b0y5y5/ubs-api-gateway:latest",
+      "essential": true,
+      "portMappings": [
+        { "containerPort": 8080, "protocol": "tcp" }
+      ],
+      "environment": [
+        { "name": "GATEWAY_LISTEN_PORT", "value": "8080" },
+        { "name": "MS_GESTAO_HOST", "value": "127.0.0.1" },
+        { "name": "MS_UBS_HOST", "value": "127.0.0.1" },
+        { "name": "MS_SAUDE_HOST", "value": "127.0.0.1" },
+        { "name": "MS_AGENDA_HOST", "value": "127.0.0.1" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/atende-ubs",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "api-gateway"
+        }
+      }
+    },
+    {
+      "name": "frontend",
+      "image": "public.ecr.aws/n5b0y5y5/ubs-frontend:latest",
+      "essential": true,
+      "portMappings": [
+        { "containerPort": 80, "protocol": "tcp" }
+      ],
+      "environment": [
+        { "name": "API_GATEWAY_URL", "value": "http://127.0.0.1:8080" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/atende-ubs",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "frontend"
+        }
+      }
+    }
+  ]
+}

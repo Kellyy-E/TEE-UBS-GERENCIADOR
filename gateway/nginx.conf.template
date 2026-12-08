@@ -1,10 +1,10 @@
-upstream ms_gestao { server ms-gestao:8001; }
-upstream ms_ubs { server ms-ubs:8002; }
-upstream ms_saude { server ms-saude:8003; }
-upstream ms_agenda { server ms-agenda:8004; }
+upstream ms_gestao { server ${MS_GESTAO_HOST}:8001; }
+upstream ms_ubs { server ${MS_UBS_HOST}:8002; }
+upstream ms_saude { server ${MS_SAUDE_HOST}:8003; }
+upstream ms_agenda { server ${MS_AGENDA_HOST}:8004; }
 
 server {
-  listen 80;
+  listen ${GATEWAY_LISTEN_PORT};
   server_name _;
   client_max_body_size 10m;
 
