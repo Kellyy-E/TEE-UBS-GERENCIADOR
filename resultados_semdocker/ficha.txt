@@ -1,0 +1,7 @@
+Description:	Ubuntu 24.04.5 LTS
+7.0.0-1021-aws
+2
+Mem:            1905         707        1024          28         370        1198
+/dev/root        19G  3.2G   16G  18% /
+psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+    events per second:  1650.96
